@@ -19,14 +19,43 @@
             <a href="/" class="logo">Chuka<span>Market</span></a>
 
             <nav>
-                <a href="/">HOME</a>
+                <a href="{% url 'home' %}">Home</a>
                 <a href="#">Explore</a>
                 <a href="#">Services</a>
-                <a href="#">HOME</a>
                 <a href="#">Houses</a>
             </nav>
 
             <div class="nav-actions">
+
+                {% if user.is_authenticated %}
+
+                <a href="{% url 'profile' %}" class="login-link">
+                    My Profile
+                </a>
+
+                <form method="POST" action="{% url 'logout' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn-primary">
+                        Logout
+                    </button>
+                </form>
+
+                {% else %}
+
+                <a href="{% url 'login' %}" class="login-link">
+                    Login
+                </a>
+
+                <a href="{% url 'register' %}" class="btn-primary">
+                    Join Marketplace
+                </a>
+
+                {% endif %}
+
+            </div>
+
+            <div class="nav-actions">
+
                 <a href="#" class="login-link">Login</a>
                 <a href="#" class="btn-primary">Sell an Iteam</a>
             </div>
@@ -35,6 +64,15 @@
     </header>
 
     <main>
+        {%if messages %}
+        <div class="container messages">
+            {% for message in messages %}
+            <div class="message ">
+                {{ message }}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
         {% block content %}
         {% endblock %}
     </main>

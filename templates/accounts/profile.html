@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+
+{% block title %}My Profile | Chuka Marketplace{% endblock %}
+
+{% block content %}
+
+<section class="auth-section">
+
+    <div class="auth-card">
+
+        <h1>My Profile</h1>
+
+        <p>Manage your personal information.</p>
+
+        {% if user.profile.profile_picture %}
+        <img src="{{ user.profile.profile_picture.url }}" alt="Profile picture" width="100">
+        {% endif %}
+
+        <form method="POST" enctype="multipart/form-data">
+
+            {% csrf_token %}
+
+            <h3>Account information</h3>
+            {{ user_form.as_p }}
+
+            <h3>Profile information</h3>
+            {{ profile_form.as_p }}
+
+            <button type="submit" class="auth-button">
+                Save Changes
+            </button>
+
+        </form>
+
+    </div>
+
+</section>
+
+{% endblock %}
