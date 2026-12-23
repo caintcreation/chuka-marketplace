@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+
+{% block title %}Chuka Marketplace | Buy and Sell{% endblock %}
+
+{% block content %}
+
+<section class="hero">
+    <div class="container">
+
+        <p class="eyebrow">YOUR LOCAL MARKETPLACE</p>
+
+        <h1>Everything you need,<br>
+            <span>right here in Chuka.</span>
+        </h1>
+
+        <p class="hero-description">
+            Discover products, find services and connect
+            with sellers around Chuka.
+        </p>
+
+        <form class="search-form" method="GET" action="#">
+            <input type="search" name="q" placeholder="What are you looking for?">
+            <button type="submit">Search</button>
+        </form>
+
+        <div class="hero-links">
+            <span>Popular:</span>
+            <a href="#">Electronics</a>
+            <a href="#">Furniture</a>
+            <a href="#">Hostels</a>
+            <a href="#">Services</a>
+        </div>
+
+    </div>
+</section>
+
+<section class="categories container">
+
+    <div class="section-heading">
+        <div>
+            <p class="eyebrow">EXPLORE</p>
+            <h2>Browse categories</h2>
+        </div>
+    </div>
+
+    <div class="category-grid">
+
+        <div class="category-card">
+            <h3>Electronics</h3>
+            <p>Phones, laptops and accessories</p>
+        </div>
+
+        <div class="category-card">
+            <h3>Fashion</h3>
+            <p>Clothes, shoes and accessories</p>
+        </div>
+
+        <div class="category-card">
+            <h3>Furniture</h3>
+            <p>Home and office furniture</p>
+        </div>
+
+        <div class="category-card">
+            <h3>Accommodation</h3>
+            <p>Houses, hostels and rentals</p>
+        </div>
+
+        <div class="category-card">
+            <h3>Services</h3>
+            <p>Professional and local services</p>
+        </div>
+
+        <div class="category-card">
+            <h3>Other</h3>
+            <p>Discover more products</p>
+        </div>
+
+    </div>
+
+</section>
+
+<section class="container listings-section">
+
+    <div class="section-heading">
+        <div>
+            <p class="eyebrow">DISCOVER</p>
+            <h2>Recent listings</h2>
+        </div>
+        <a href="#">View all listings →</a>
+    </div>
+
+    <div class="empty-state">
+        <h3>No listings yet</h3>
+        <p>New products and services will appear here.</p>
+    </div>
+
+</section>
+
+{% endblock %}
