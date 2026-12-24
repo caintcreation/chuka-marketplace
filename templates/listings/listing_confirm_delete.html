@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+
+{% block title %}Delete Listing | Chuka Marketplace{% endblock %}
+
+{% block content %}
+
+<section class="auth-section">
+
+    <div class="auth-card">
+
+        <h1>Delete Listing</h1>
+
+        <p>
+            Are you sure you want to delete
+            <strong>{{ listing.title }}</strong>?
+        </p>
+
+        <form method="POST">
+            {% csrf_token %}
+
+            <button type="submit" class="auth-button">
+                Yes, Delete Listing
+            </button>
+        </form>
+
+        <p class="auth-footer">
+            <a href="{{ listing.get_absolute_url }}">
+                Cancel
+            </a>
+        </p>
+
+    </div>
+
+</section>
+
+{% endblock %}

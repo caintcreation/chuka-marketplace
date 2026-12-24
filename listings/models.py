@@ -1,3 +1,114 @@
+from django.conf import settings
+from django.core.validators import MinValueValidator
 from django.db import models
+from django.urls import reverse
+from django.utils.text import slugify
 
-# Create your models here.
+
+class Category(models.Model):
+    name = models.CharField(max_length=100, unique=True)
+    slug = models.SlugField(max_length=120, unique=True)
+    description = models.TextField(blank=True)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ('name',)
+
+    def __str__(self):
+        return self.name
+
+
+class Listing(models.Model):
+    class ListingType(models.TextChoices):
+        PRODUCT = 'product', 'Product'
+        SERVICE = 'service', 'Service'
+        PROPERTY = 'property', 'Property'
+
+    class Status(models.TextChoices):
+        DRAFT = 'draft', 'Draft'
+        AVAILABLE = 'available', 'Available'
+        ACTIVE = 'active', 'Active'
+        SOLD = 'sold', 'Sold'
+        INACTIVE = 'inactive', 'Inactive'
+        ARCHIVED = 'archived', 'Archived'
+
+    class Condition(models.TextChoices):
+        NEW = 'new', 'New'
+        USED = 'used', 'Used'
+        REFURBISHED = 'refurbished', 'Refurbished'
+        NOT_APPLICABLE = 'not applicable', 'Not applicable'
+
+    title = models.CharField(max_length=200)
+    slug = models.SlugField(max_length=240, unique=True)
+    description = models.TextField()
+    seller = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='listings'
+    )
+    category = models.ForeignKey(
+        Category,
+        on_delete=models.PROTECT,
+        related_name='listings'
+    )
+    price = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        validators=[MinValueValidator(0)]
+    )
+    listing_type = models.CharField(
+        max_length=20,
+        choices=ListingType.choices,
+        default=ListingType.PRODUCT
+    )
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.AVAILABLE
+    )
+    condition = models.CharField(
+        max_length=20,
+        choices=Condition.choices,
+        default=Condition.NOT_APPLICABLE
+    )
+    location = models.CharField(max_length=150, default='Chuka')
+    contact_phone = models.CharField(max_length=15, blank=True, default='')
+    views = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ('-created_at',)
+
+    def __str__(self):
+        return self.title
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            base_slug = slugify(self.title)
+            slug = base_slug
+            suffix = 1
+            while Listing.objects.filter(slug=slug).exclude(pk=self.pk).exists():
+                suffix += 1
+                slug = f'{base_slug}-{suffix}'
+            self.slug = slug
+        super().save(*args, **kwargs)
+
+    def get_absolute_url(self):
+        return reverse('listing_detail', kwargs={'slug': self.slug})
+
+
+class ListingImage(models.Model):
+    listing = models.ForeignKey(
+        Listing,
+        on_delete=models.CASCADE,
+        related_name='images'
+    )
+    image = models.ImageField(upload_to='listings/')
+    alt_text = models.CharField(max_length=200, blank=True)
+    is_primary = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f'Image for {self.listing}'

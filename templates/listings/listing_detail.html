@@ -1,0 +1,90 @@
+{% extends 'base.html' %}
+
+{% block title %}Chuka Marketplace | Buy and Sell{% endblock %}
+
+{% block content %}
+
+<section class="container detail-section">
+
+    <div class="detail-layout">
+
+        <div class="detail-images">
+
+            {% for image in listing.images.all %}
+
+            <img src="{{ image.image.url }}" alt="{{ image.alt_text|default:listing.title }}">
+
+            {% empty %}
+
+            <div class="product-placeholder">
+                No Image Available
+            </div>
+
+            {% endfor %}
+
+
+        </div>
+
+        <div class="detail-information">
+
+            <span class="product-category">
+                {{ listing.category.name }}
+            </span>
+
+            <h1>{{ listing.title }}</h1>
+
+            <h2 class="product-price">
+                Ksh {{ listing.price |floatformat:2 }}
+            </h2>
+
+            <p>
+                {{ listing.description }}
+            </p>
+
+            <hr>
+
+            <p><strong>Type:</strong>{{listing.get_listing_type_display }}</p>
+
+            <p><strong>Condition:</strong>{{listing.get_condition_display }}</p>
+
+            <p><strong>Location:</strong>{{listing.location }}</p>
+
+            <p><strong>Seller:</strong>{{listing.seller.username }}</p>
+
+            <p><strong>views:</strong>{{listing.views }}</p>
+
+            <p>
+                <strong>Listed:</strong>
+                {{ listing.created_at|date:"d m, Y" }}
+            </p>
+
+            <a href="tel:{{ listing.contact_phone }}" class="btn-primary contact-button">
+                Contact Seller
+            </a>
+
+            {% if user == listing.seller %}
+
+            <div class="owner-actions">
+
+                <a href="{% url 'listing_update' listing.slug %}">
+                    Edit Listing
+                </a>
+
+                <a href="{% url 'listing_delete' listing.slug %}">
+                    Delete Listing
+                </a>
+
+
+            </div>
+
+            {% endif %}
+
+
+        </div>
+
+    </div>
+
+
+</section>
+
+{% endblock %}

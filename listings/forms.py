@@ -1,0 +1,57 @@
+from django import forms
+from django.core.exceptions import ValidationError
+from PIL import Image
+
+from .models import Category, Listing, ListingImage
+
+
+class ListingForm(forms.ModelForm):
+    class Meta:
+        model = Listing
+        fields = [
+            'title',
+            'category',
+            'listing_type',
+            'description',
+            'condition',
+            'price',
+            'location',
+            'contact_phone',
+        ]
+        widgets = {
+            'title': forms.TextInput(attrs={'placeholder': 'Enter listing title'}),
+            'description': forms.Textarea(attrs={
+                'rows': 5,
+                'placeholder': 'Describe your product or service',
+            }),
+            'price': forms.NumberInput(attrs={'min': '0.01', 'step': '0.01'}),
+            'location': forms.TextInput(attrs={'placeholder': 'e.g. Chuka Town'}),
+            'contact_phone': forms.TextInput(attrs={'placeholder': 'e.g. 0712345678'}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['category'].queryset = Category.objects.filter(is_active=True)
+
+    def clean(self):
+        cleaned_data = super().clean()
+        if cleaned_data.get('listing_type') == Listing.ListingType.PRODUCT:
+            cleaned_data['condition'] = Listing.Condition.NOT_APPLICABLE
+        return cleaned_data
+
+
+class ListingImageForm(forms.ModelForm):
+    class Meta:
+        model = ListingImage
+        fields = ['image', 'alt_text', 'is_primary']
+
+    def clean_image(self):
+        image = self.cleaned_data.get('image')
+        if image:
+            if image.size > 5 * 1024 * 1024:
+                raise ValidationError('Image size must not exceed 5MB.')
+            try:
+                Image.open(image).verify()
+            except Exception as exc:
+                raise ValidationError('Upload a valid image file.') from exc
+        return image

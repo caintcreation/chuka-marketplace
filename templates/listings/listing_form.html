@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ page_title }} | Chuka Marketplace{% endblock %}
+
+{% block content %}
+
+<section class="form-section">
+
+    <div class="listing-form-card">
+
+        <h1>{{ page_title }}</h1>
+
+        <p>Provide accurate information about your listing.</p>
+
+        <form method="POST" enctype="multipart/form-data">
+
+            {% csrf_token %}
+
+            {{ form.as_p }}
+
+            <h3>Listing Photoraphs</h3>
+
+            {{ image_formset.management_form }}
+
+            {% for form in image_formset %}
+            <div class="image-upload-field">
+                {{ form.as_p }}
+            </div>
+            {% endfor %}
+
+            <button type="submit" class="auth-button">
+                Save Listing
+            </button>
+
+        </form>
+
+    </div>
+</section>
+
+{% endblock %}

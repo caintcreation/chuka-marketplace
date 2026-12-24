@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+
+{% block title %}Explore Listings | Chuka Marketplace{% endblock %}
+
+{% block content %}
+
+<section class="container listings-section">
+
+    <div class="section-heading">
+        <div>
+            <p class="eyebrow">Chuka MARKETPLACE</p>
+            <h2>Explore Listings</h2>
+        </div>
+
+        {% if user.is_authenticated and user.user_type == 'seller' %}
+        <a href="{% url 'listing_create' %}" class="btn-primary">
+            Sell an Item
+        </a>
+        {% endif %}
+    </div>
+
+    <div class="product-grid">
+
+        {% for listing in listings %}
+
+        <article class="product-card">
+
+            <a href="{{ listing.get_absolute_url }}">
+
+                {% with first_image=listing.images.all|first %}
+                {% if first_image %}
+                <img src="{{ first_image.image.url }}" alt="{{ first_image.alt_text|default:'Listing Image' }}">
+                {% else %}
+                <div class="product-placeholder">
+                    No Image Available
+                </div>
+                {% endif %}
+
+                {% endwith %}
+
+            </a>
+
+            <div class="product-information">
+
+                <span class="product-category">
+                    {{ listing.category.name }}
+                </span>
+
+                <h3>
+                    <a href="{{ listing.get_absolute_url }}">
+                        {{ listing.title }}
+                    </a>
+                </h3>
+
+                <p class="product-price">
+                    Ksh {{ listing.price |floatformat:2 }}
+                </p>
+
+                <p class="product-location">
+                    {{ listing.location }}
+                </p>
+
+                <small>
+                    {{ listing.created_at|date:"M d, Y" }}
+                </small>
+            </div>
+        </article>
+
+        {% empty %}
+
+        <div class="empty-state">
+            <h3>No listings available at the moment.</h3>
+            <p>There are currently no active market listings.</p>
+        </div>
+
+        {% endfor %}
+    </div>
+
+</section>
+
+{% endblock %}

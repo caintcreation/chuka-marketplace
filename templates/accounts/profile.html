@@ -12,8 +12,14 @@
 
         <p>Manage your personal information.</p>
 
-        {% if user.profile.profile_picture %}
-        <img src="{{ user.profile.profile_picture.url }}" alt="Profile picture" width="100">
+        {% if profile.profile_picture %}
+        <img
+            src="{{ profile.profile_picture.url }}"
+            alt="Profile picture"
+            class="profile-avatar"
+        >
+        {% else %}
+        <p class="profile-picture-placeholder">No profile picture uploaded yet.</p>
         {% endif %}
 
         <form method="POST" enctype="multipart/form-data">

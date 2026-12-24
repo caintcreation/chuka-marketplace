@@ -7,11 +7,6 @@ class RegistrationForm(UserCreationForm):
 
     email = forms.EmailField(required=True)
 
-    phone_number = forms.CharField(
-        max_length=15,
-        required=False
-    )
-
     user_type = forms.ChoiceField(
         choices=[
             ('buyer', 'Buyer'),

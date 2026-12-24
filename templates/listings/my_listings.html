@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+
+{% block title %}My Listings | Chuka Marketplace{% endblock %}
+
+{% block content %}
+
+<section class="container listings-section">
+
+    <div class="section-heading">
+        <h1>My Listings</h1>
+
+        <a href="{% url 'listing_create' %}" class="btn-primary">
+            Create Listing
+        </a>
+    </div>
+
+    {% for listing in listings %}
+
+    <div class="seller-listing">
+
+        <div>
+            <h3>
+                <a href="{{ listing.get_absolute_url }}">
+                    {{ listing.title }}
+                </a>
+            </h3>
+
+            <p>KSh {{ listing.price|floatformat:2 }}</p>
+
+            <p>Status: {{ listing.get_status_display }}</p>
+
+            <p>Views: {{ listing.views }}</p>
+        </div>
+
+        <div class="seller-actions">
+
+            <a href="{% url 'listing_update' listing.slug %}">
+                Edit
+            </a>
+
+            <a href="{% url 'listing_delete' listing.slug %}">
+                Delete
+            </a>
+
+            <form method="POST" action="{% url 'update_listing_status' listing.slug %}">
+
+                {% csrf_token %}
+
+                <select name="status">
+                    {% for value, label in status_choices %}
+                    <option value="{{ value }}" {% if listing.status == value %}selected{% endif %}>
+                        {{ label }}
+                    </option>
+                    {% endfor %}
+                </select>
+
+                <button type="submit">Update Status</button>
+
+            </form>
+
+        </div>
+
+    </div>
+
+    {% empty %}
+
+    <div class="empty-state">
+        <h3>You have no listings yet.</h3>
+        <p>Start by publishing your first product or service.</p>
+    </div>
+
+    {% endfor %}
+
+</section>
+
+{% endblock %}

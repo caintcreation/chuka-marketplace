@@ -18,8 +18,8 @@
             with sellers around Chuka.
         </p>
 
-        <form class="search-form" method="GET" action="#">
-            <input type="search" name="q" placeholder="What are you looking for?">
+        <form class="search-form" method="GET" action="{% url 'listing_list' %}">
+            <input type="search" name="q" value="{{ search_query }}" placeholder="What are you looking for?">
             <button type="submit">Search</button>
         </form>
 
@@ -34,7 +34,7 @@
     </div>
 </section>
 
-<section class="categories container">
+<section id="categories" class="categories container">
 
     <div class="section-heading">
         <div>
@@ -84,16 +84,72 @@
     <div class="section-heading">
         <div>
             <p class="eyebrow">DISCOVER</p>
-            <h2>Recent listings</h2>
+            <h2>Recently Added</h2>
         </div>
-        <a href="#">View all listings →</a>
+
+        <a href="{% url 'listing_list' %}">
+            View all listings →
+        </a>
     </div>
 
-    <div class="empty-state">
-        <h3>No listings yet</h3>
-        <p>New products and services will appear here.</p>
+    <div class="product-grid">
+
+        {% for listing in recent_listings %}
+
+        <article class="product-card">
+
+            <a href="{{ listing.get_absolute_url }}">
+
+                {% with first_image=listing.images.all|first %}
+
+                {% if first_image %}
+                <img src="{{ first_image.image.url }}" alt="{{ listing.title }}">
+                {% else %}
+                <div class="product-placeholder">
+                    No image available
+                </div>
+                {% endif %}
+
+                {% endwith %}
+
+            </a>
+
+            <div class="product-information">
+
+                <span class="product-category">
+                    {{ listing.category.name }}
+                </span>
+
+                <h3>
+                    <a href="{{ listing.get_absolute_url }}">
+                        {{ listing.title }}
+                    </a>
+                </h3>
+
+                <p class="product-price">
+                    KSh {{ listing.price|floatformat:2 }}
+                </p>
+
+                <p class="product-location">
+                    {{ listing.location }}
+                </p>
+
+            </div>
+
+        </article>
+
+        {% empty %}
+
+        <div class="empty-state">
+            <h3>No listings yet</h3>
+            <p>Be the first seller to publish an item.</p>
+        </div>
+
+        {% endfor %}
+
     </div>
 
 </section>
+
 
 {% endblock %}

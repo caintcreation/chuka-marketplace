@@ -50,3 +50,21 @@ Under active development.
 Caint Creation
 
 GitHub: https://github.com/caintcreation
+
+## Implemented Features
+
+### User Management
+- Custom user authentication
+- Buyer and seller accounts
+- User profile management
+
+### Marketplace Listings
+- Product, service and accommodation listings
+- Category management
+- Multiple listing photographs
+- Listing creation and editing
+- Listing deletion
+- Listing status management
+- Individual listing pages
+- Listing view tracking
+- Seller ownership permissions
