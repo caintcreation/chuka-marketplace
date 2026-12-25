@@ -18,13 +18,45 @@
 
             {{ form.as_p }}
 
-            <h3>Listing Photoraphs</h3>
+            <h3>Listing Photographs</h3>
 
             {{ image_formset.management_form }}
 
             {% for form in image_formset %}
             <div class="image-upload-field">
-                {{ form.as_p }}
+                {% for hidden in form.hidden_fields %}
+                {{ hidden }}
+                {% endfor %}
+
+                {{ form.non_field_errors }}
+
+                <p>
+                    {{ form.image.label_tag }}
+                    {{ form.image }}
+                    {{ form.image.errors }}
+                </p>
+
+                <p>
+                    {{ form.alt_text.label_tag }}
+                    {{ form.alt_text }}
+                    {{ form.alt_text.errors }}
+                </p>
+
+                <p>
+                    <label>
+                        {{ form.is_primary }}
+                        Use as the primary photograph
+                    </label>
+                </p>
+
+                {% if form.instance.pk %}
+                <p>
+                    <label>
+                        {{ form.DELETE }}
+                        Remove this photograph
+                    </label>
+                </p>
+                {% endif %}
             </div>
             {% endfor %}
 

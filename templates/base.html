@@ -28,6 +28,16 @@
 
                 {% if user.is_authenticated %}
 
+                {% if user.user_type == 'seller' %}
+                <a href="{% url 'listing_create' %}" class="login-link">
+                    Create Listing
+                </a>
+
+                <a href="{% url 'my_listings' %}" class="login-link">
+                    My Listings
+                </a>
+                {% endif %}
+
                 <a href="{% url 'profile' %}" class="login-link">
                     My Profile
                 </a>

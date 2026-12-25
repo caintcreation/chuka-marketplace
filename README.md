@@ -23,23 +23,57 @@ in Chuka, Kenya.
 - SQLite
 - PostgreSQL
 
-## Installation
+## Run locally (Windows PowerShell)
 
-1. Clone the repository.
+Open PowerShell in the project folder:
 
-2. Create a virtual environment.
+```powershell
+cd C:\Users\user\chuka-marketplace
+```
 
-3. Install dependencies:
+Create a virtual environment once (skip this if `venv` already exists), then
+activate it and install the project dependencies:
 
-   pip install -r requirements.txt
+```powershell
+py -m venv venv
+.\venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+```
 
-4. Run migrations:
+If PowerShell blocks activation, allow scripts for this terminal only and
+activate again:
 
-   python manage.py migrate
+```powershell
+Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope Process
+.\venv\Scripts\Activate.ps1
+```
 
-5. Start the server:
+Check the project, apply database migrations, and run the test suite:
 
-   python manage.py runserver
+```powershell
+python manage.py check
+python manage.py migrate
+python manage.py test
+```
+
+Create an administrator account once if you need to manage categories through
+the admin site:
+
+```powershell
+python manage.py createsuperuser
+```
+
+In the admin site, create at least one active category before publishing
+listings. Sellers can then use **Create Listing** from the site navigation.
+
+Start the development server:
+
+```powershell
+python manage.py runserver
+```
+
+Open <http://127.0.0.1:8000/> in your browser. The admin site is at
+<http://127.0.0.1:8000/admin/>. Press `Ctrl+C` in PowerShell to stop the server.
 
 ## Project Status
 

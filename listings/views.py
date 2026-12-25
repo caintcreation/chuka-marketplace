@@ -22,7 +22,9 @@ ListingImageFormSet = inlineformset_factory(
 
 
 def available_listings():
-    return Listing.objects.filter(status=Listing.Status.AVAILABLE)
+    return Listing.objects.filter(
+        status__in=(Listing.Status.AVAILABLE, Listing.Status.ACTIVE)
+    )
 
 
 def home(request):

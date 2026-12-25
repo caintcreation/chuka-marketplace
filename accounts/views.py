@@ -3,6 +3,7 @@ from django.contrib import messages
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import AuthenticationForm
+from django.db import IntegrityError, transaction
 
 from .forms import (
     RegistrationForm,
@@ -10,7 +11,7 @@ from .forms import (
     UserProfileForm
 )
 
-from .models import UserProfile
+from .models import User, UserProfile
 
 
 def register_view(request):
@@ -23,19 +24,28 @@ def register_view(request):
         form = RegistrationForm(request.POST)
 
         if form.is_valid():
+            try:
+                with transaction.atomic():
+                    user = form.save()
+                    UserProfile.objects.create(user=user)
+            except IntegrityError:
+                email = form.cleaned_data['email']
+                if User.objects.filter(email__iexact=email).exists():
+                    form.add_error(
+                        'email',
+                        'An account with this email already exists. Please log in.'
+                    )
+                else:
+                    raise
+            else:
+                login(request, user)
 
-            user = form.save()
+                messages.success(
+                    request,
+                    'Your account has been created successfully.'
+                )
 
-            UserProfile.objects.create(user=user)
-
-            login(request, user)
-
-            messages.success(
-                request,
-                'Your account has been created successfully.'
-            )
-
-            return redirect('home')
+                return redirect('home')
 
     else:
         form = RegistrationForm()
