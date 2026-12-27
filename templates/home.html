@@ -25,10 +25,9 @@
 
         <div class="hero-links">
             <span>Popular:</span>
-            <a href="#">Electronics</a>
-            <a href="#">Furniture</a>
-            <a href="#">Hostels</a>
-            <a href="#">Services</a>
+            {% for category in categories|slice:":4" %}
+            <a href="{% url 'listing_list' %}?category={{ category.slug }}">{{ category.name }}</a>
+            {% endfor %}
         </div>
 
     </div>
@@ -44,37 +43,14 @@
     </div>
 
     <div class="category-grid">
-
-        <div class="category-card">
-            <h3>Electronics</h3>
-            <p>Phones, laptops and accessories</p>
-        </div>
-
-        <div class="category-card">
-            <h3>Fashion</h3>
-            <p>Clothes, shoes and accessories</p>
-        </div>
-
-        <div class="category-card">
-            <h3>Furniture</h3>
-            <p>Home and office furniture</p>
-        </div>
-
-        <div class="category-card">
-            <h3>Accommodation</h3>
-            <p>Houses, hostels and rentals</p>
-        </div>
-
-        <div class="category-card">
-            <h3>Services</h3>
-            <p>Professional and local services</p>
-        </div>
-
-        <div class="category-card">
-            <h3>Other</h3>
-            <p>Discover more products</p>
-        </div>
-
+        {% for category in categories %}
+        <a class="category-card category-card-link" href="{% url 'listing_list' %}?category={{ category.slug }}">
+            <h3>{{ category.name }}</h3>
+            <p>{{ category.description|default:"Browse available listings in this category." }}</p>
+        </a>
+        {% empty %}
+        <p>No categories are available yet.</p>
+        {% endfor %}
     </div>
 
 </section>

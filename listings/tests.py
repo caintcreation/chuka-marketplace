@@ -229,6 +229,91 @@ class ListingTests(TestCase):
 
         self.assertEqual(response.status_code, 404)
 
+
+    def test_search_matches_title_and_description(self):
+        response = self.client.get(reverse('listing_list'), {'q': 'good condition'})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, self.listing.title)
+        self.assertEqual(response.context['result_count'], 1)
+
+    def test_search_matches_title(self):
+        response = self.client.get(reverse('listing_list'), {'q': 'Laptop'})
+        self.assertContains(response, 'Used Laptop')
+
+    def test_category_filter(self):
+        other_category = Category.objects.create(
+            name='Test Fashion',
+            slug='test-fashion',
+        )
+        Listing.objects.create(
+            seller=self.seller, category=other_category, title='Running Shoes',
+            description='Shoes in good condition', listing_type='product',
+            price=1800, location='Chuka',
+        )
+        response = self.client.get(
+            reverse('listing_list'),
+            {'category': other_category.slug},
+        )
+        self.assertContains(response, 'Running Shoes')
+        self.assertNotContains(response, 'Used Laptop')
+
+    def test_listing_type_filter(self):
+        self.listing.listing_type = Listing.ListingType.PRODUCT
+        self.listing.save(update_fields=['listing_type'])
+        response = self.client.get(reverse('listing_list'), {'type': Listing.ListingType.SERVICE})
+        self.assertNotContains(response, self.listing.title)
+        self.assertEqual(response.context['result_count'], 0)
+
+    def test_location_and_price_filters(self):
+        Listing.objects.create(
+            seller=self.seller, category=self.category, title='Nairobi Laptop',
+            description='Laptop in Nairobi', listing_type='product',
+            price=50000, location='Nairobi',
+        )
+        response = self.client.get(reverse('listing_list'), {
+            'location': 'Chuka', 'min_price': '20000', 'max_price': '30000',
+        })
+        self.assertContains(response, 'Used Laptop')
+        self.assertNotContains(response, 'Nairobi Laptop')
+        self.assertEqual(response.context['result_count'], 1)
+
+    def test_sorting_by_lowest_price(self):
+        cheaper = Listing.objects.create(
+            seller=self.seller, category=self.category, title='Cheap Laptop',
+            description='Affordable laptop', listing_type='product',
+            price=5000, location='Chuka',
+        )
+        response = self.client.get(reverse('listing_list'), {'sort': 'price_low'})
+        self.assertEqual(response.context['listings'][0], cheaper)
+
+    def test_invalid_sort_uses_newest_default(self):
+        response = self.client.get(reverse('listing_list'), {'sort': 'not-a-sort'})
+        self.assertEqual(response.context['selected_sort'], 'newest')
+
+    def test_pagination_preserves_search_filters(self):
+        for number in range(13):
+            Listing.objects.create(
+                seller=self.seller, category=self.category,
+                title=f'Chuka Item {number}', description='Pagination test item',
+                listing_type='product', price=100 + number, location='Chuka',
+            )
+        response = self.client.get(reverse('listing_list'), {'q': 'Chuka', 'location': 'Chuka', 'page': '2'})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context['page_obj'].number, 2)
+        self.assertIn('q=Chuka', response.context['pagination_query'])
+        self.assertIn('location=Chuka', response.context['pagination_query'])
+
+    def test_sold_listings_are_not_in_search_results(self):
+        self.listing.status = Listing.Status.SOLD
+        self.listing.save(update_fields=['status'])
+        response = self.client.get(reverse('listing_list'), {'q': 'Laptop'})
+        self.assertEqual(response.context['result_count'], 0)
+
+    def test_invalid_price_filter_does_not_crash(self):
+        response = self.client.get(reverse('listing_list'), {'min_price': 'not-a-number'})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context['result_count'], 1)
+
     def test_listing_status(self):
 
         self.listing.status = 'sold'

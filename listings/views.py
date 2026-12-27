@@ -1,13 +1,16 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
+from decimal import Decimal, InvalidOperation
+
+from django.core.paginator import Paginator
 from django.db.models import F, Q
 from django.forms import inlineformset_factory
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 
 from .forms import ListingForm, ListingImageForm
-from .models import Listing, ListingImage
+from .models import Category, Listing, ListingImage
 
 
 ListingImageFormSet = inlineformset_factory(
@@ -40,22 +43,104 @@ def home(request):
     return render(request, 'home.html', {
         'recent_listings': listings.order_by('-created_at')[:8],
         'search_query': query,
+        'categories': Category.objects.filter(is_active=True),
     })
 
 
+def _valid_price(value):
+    """Return a valid non-negative Decimal, or None for an empty/invalid value."""
+    if not value:
+        return None
+    try:
+        price = Decimal(value)
+    except (InvalidOperation, TypeError, ValueError):
+        return None
+    if not price.is_finite() or price < 0:
+        return None
+    return price
+
+
 def listing_list(request):
-    query = request.GET.get('q', '').strip()
-    listings = available_listings().select_related('seller', 'category').prefetch_related('images')
+    """Public search and discovery page for available marketplace listings."""
+    query = request.GET.get('q', '').strip()[:200]
+    category_slug = request.GET.get('category', '').strip()
+    listing_type = request.GET.get('type', '').strip()
+    location = request.GET.get('location', '').strip()[:150]
+    min_price_raw = request.GET.get('min_price', '').strip()
+    max_price_raw = request.GET.get('max_price', '').strip()
+    min_price = _valid_price(min_price_raw)
+    max_price = _valid_price(max_price_raw)
+
+    listings = available_listings().select_related(
+        'seller', 'category'
+    ).prefetch_related('images')
+
     if query:
         listings = listings.filter(
             Q(title__icontains=query)
             | Q(description__icontains=query)
             | Q(category__name__icontains=query)
-            | Q(location__icontains=query)
         )
+
+    categories = Category.objects.filter(is_active=True)
+    if category_slug:
+        if categories.filter(slug=category_slug).exists():
+            listings = listings.filter(category__slug=category_slug)
+        else:
+            category_slug = ''
+
+    valid_listing_types = {value for value, _label in Listing.ListingType.choices}
+    if listing_type in valid_listing_types:
+        listings = listings.filter(listing_type=listing_type)
+    else:
+        listing_type = ''
+
+    if location:
+        listings = listings.filter(location__icontains=location)
+
+    if min_price is not None:
+        listings = listings.filter(price__gte=min_price)
+    if max_price is not None:
+        listings = listings.filter(price__lte=max_price)
+
+    sort_options = {
+        'newest': ('-created_at', '-pk'),
+        'oldest': ('created_at', 'pk'),
+        'price_low': ('price', '-created_at'),
+        'price_high': ('-price', '-created_at'),
+    }
+    sort = request.GET.get('sort', 'newest')
+    if sort not in sort_options:
+        sort = 'newest'
+    listings = listings.order_by(*sort_options[sort])
+
+    result_count = listings.count()
+    paginator = Paginator(listings, 12)
+    page_obj = paginator.get_page(request.GET.get('page'))
+
+    # Keep active filters when moving between result pages.
+    pagination_params = request.GET.copy()
+    pagination_params.pop('page', None)
+
     return render(request, 'listings/listing_list.html', {
-        'listings': listings.order_by('-created_at'),
+        'listings': page_obj.object_list,
+        'page_obj': page_obj,
+        'paginator': paginator,
+        'result_count': result_count,
         'search_query': query,
+        'categories': categories,
+        'listing_type_choices': Listing.ListingType.choices,
+        'selected_category': category_slug,
+        'selected_type': listing_type,
+        'location_query': location,
+        'min_price': min_price_raw,
+        'max_price': max_price_raw,
+        'selected_sort': sort,
+        'pagination_query': pagination_params.urlencode(),
+        'has_filters': bool(
+            query or category_slug or listing_type or location
+            or min_price_raw or max_price_raw or request.GET.get('sort')
+        ),
     })
 
 

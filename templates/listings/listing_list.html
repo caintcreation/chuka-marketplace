@@ -3,79 +3,110 @@
 {% block title %}Explore Listings | Chuka Marketplace{% endblock %}
 
 {% block content %}
-
 <section class="container listings-section">
-
     <div class="section-heading">
         <div>
-            <p class="eyebrow">Chuka MARKETPLACE</p>
+            <p class="eyebrow">CHUKA MARKETPLACE</p>
             <h2>Explore Listings</h2>
+            <p class="search-result-count">{{ result_count }} listing{{ result_count|pluralize }} found</p>
         </div>
-
         {% if user.is_authenticated and user.user_type == 'seller' %}
-        <a href="{% url 'listing_create' %}" class="btn-primary">
-            Sell an Item
-        </a>
+        <a href="{% url 'listing_create' %}" class="btn-primary">Sell an Item</a>
         {% endif %}
     </div>
 
+    <form method="get" action="{% url 'listing_list' %}" class="marketplace-search-panel">
+        <div class="search-keyword-row">
+            <label class="sr-only" for="listing-search">Search listings</label>
+            <input id="listing-search" type="search" name="q" value="{{ search_query }}" placeholder="Search products, services or accommodation...">
+            <button class="btn-primary" type="submit">Search</button>
+        </div>
+        <div class="filter-grid">
+            <div class="filter-field">
+                <label for="category-filter">Category</label>
+                <select id="category-filter" name="category">
+                    <option value="">All categories</option>
+                    {% for category in categories %}
+                    <option value="{{ category.slug }}" {% if selected_category == category.slug %}selected{% endif %}>{{ category.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="filter-field">
+                <label for="type-filter">Listing type</label>
+                <select id="type-filter" name="type">
+                    <option value="">All types</option>
+                    {% for value, label in listing_type_choices %}
+                    <option value="{{ value }}" {% if selected_type == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="filter-field">
+                <label for="location-filter">Location</label>
+                <input id="location-filter" type="text" name="location" value="{{ location_query }}" placeholder="e.g. Chuka Town">
+            </div>
+            <div class="filter-field">
+                <label for="min-price">Minimum price (KSh)</label>
+                <input id="min-price" type="number" name="min_price" min="0" step="0.01" value="{{ min_price }}" placeholder="Any">
+            </div>
+            <div class="filter-field">
+                <label for="max-price">Maximum price (KSh)</label>
+                <input id="max-price" type="number" name="max_price" min="0" step="0.01" value="{{ max_price }}" placeholder="Any">
+            </div>
+            <div class="filter-field">
+                <label for="sort-filter">Sort by</label>
+                <select id="sort-filter" name="sort">
+                    <option value="newest" {% if selected_sort == 'newest' %}selected{% endif %}>Newest first</option>
+                    <option value="oldest" {% if selected_sort == 'oldest' %}selected{% endif %}>Oldest first</option>
+                    <option value="price_low" {% if selected_sort == 'price_low' %}selected{% endif %}>Price: low to high</option>
+                    <option value="price_high" {% if selected_sort == 'price_high' %}selected{% endif %}>Price: high to low</option>
+                </select>
+            </div>
+        </div>
+        <div class="filter-actions">
+            <button type="submit" class="btn-primary">Apply filters</button>
+            <a class="clear-filters" href="{% url 'listing_list' %}">Clear all</a>
+        </div>
+    </form>
+
     <div class="product-grid">
-
         {% for listing in listings %}
-
         <article class="product-card">
-
             <a href="{{ listing.get_absolute_url }}">
-
                 {% with first_image=listing.images.all|first %}
                 {% if first_image %}
-                <img src="{{ first_image.image.url }}" alt="{{ first_image.alt_text|default:'Listing Image' }}">
+                <img src="{{ first_image.image.url }}" alt="{{ first_image.alt_text|default:listing.title }}">
                 {% else %}
-                <div class="product-placeholder">
-                    No Image Available
-                </div>
+                <div class="product-placeholder">No Image Available</div>
                 {% endif %}
-
                 {% endwith %}
-
             </a>
-
             <div class="product-information">
-
-                <span class="product-category">
-                    {{ listing.category.name }}
-                </span>
-
-                <h3>
-                    <a href="{{ listing.get_absolute_url }}">
-                        {{ listing.title }}
-                    </a>
-                </h3>
-
-                <p class="product-price">
-                    KSh {{ listing.price|floatformat:2 }}
-                </p>
-
-                <p class="product-location">
-                    {{ listing.location }}
-                </p>
-
-                <small>
-                    {{ listing.created_at|date:"M d, Y" }}
-                </small>
+                <span class="product-category">{{ listing.category.name }}</span>
+                <h3><a href="{{ listing.get_absolute_url }}">{{ listing.title }}</a></h3>
+                <p class="product-price">KSh {{ listing.price|floatformat:2 }}</p>
+                <p class="product-location">{{ listing.location }}</p>
+                <small>{{ listing.get_listing_type_display }} · {{ listing.created_at|date:"M d, Y" }}</small>
             </div>
         </article>
-
         {% empty %}
-
-        <div class="empty-state">
-            <h3>No listings available at the moment.</h3>
-            <p>There are currently no active market listings.</p>
+        <div class="empty-state search-empty-state">
+            <h3>No matching listings found</h3>
+            <p>Try another keyword or remove one or more filters.</p>
+            <a href="{% url 'listing_list' %}" class="btn-primary">Clear search</a>
         </div>
-
         {% endfor %}
     </div>
 
+    {% if page_obj.paginator.num_pages > 1 %}
+    <nav class="pagination" aria-label="Search result pages">
+        {% if page_obj.has_previous %}
+        <a href="?{% if pagination_query %}{{ pagination_query }}&{% endif %}page={{ page_obj.previous_page_number }}" aria-label="Previous page">Previous</a>
+        {% endif %}
+        <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_next %}
+        <a href="?{% if pagination_query %}{{ pagination_query }}&{% endif %}page={{ page_obj.next_page_number }}" aria-label="Next page">Next</a>
+        {% endif %}
+    </nav>
+    {% endif %}
 </section>
-
 {% endblock %}

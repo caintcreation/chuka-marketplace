@@ -1,0 +1,258 @@
+{% extends 'base.html' %}
+
+{% block title %}Seller Dashboard | Chuka Marketplace{% endblock %}
+
+{% block content %}
+
+<section class="dashboard-wrapper">
+
+    <aside class="dashboard-sidebar">
+
+        <div class="dashboard-brand">
+            <h2>Seller Centre</h2>
+            <p>Manage your marketplace</p>
+        </div>
+
+        <nav class="dashboard-nav">
+
+            <a href="{% url 'seller_dashboard' %}" class="active">
+                Overview
+            </a>
+
+            <a href="{% url 'my_listings' %}">
+                My Listings
+            </a>
+
+            <a href="{% url 'listing_create' %}">
+                Create Listing
+            </a>
+
+            <a href="{% url 'profile' %}">
+                My Profile
+            </a>
+
+            <a href="{% url 'home' %}">
+                View Marketplace
+            </a>
+
+        </nav>
+
+        <div class="dashboard-sidebar-bottom">
+            <p>Chuka Marketplace</p>
+            <small>Seller Account</small>
+        </div>
+
+    </aside>
+
+
+    <div class="dashboard-main">
+
+        <div class="dashboard-topbar">
+
+            <div>
+                <h1>Dashboard Overview</h1>
+                <p>Welcome back, {{ request.user.username }}.</p>
+            </div>
+
+            <a href="{% url 'listing_create' %}" class="btn-primary">
+                + Create Listing
+            </a>
+
+        </div>
+
+
+        <!-- Statistics -->
+
+        <div class="dashboard-stats">
+
+            <div class="stat-card">
+                <span>Total Listings</span>
+                <h2>{{ total_listings }}</h2>
+                <p>All your published listings</p>
+            </div>
+
+            <div class="stat-card">
+                <span>Active Listings</span>
+                <h2>{{ active_listings }}</h2>
+                <p>Currently available</p>
+            </div>
+
+            <div class="stat-card">
+                <span>Sold Listings</span>
+                <h2>{{ sold_listings }}</h2>
+                <p>Successfully sold</p>
+            </div>
+
+            <div class="stat-card">
+                <span>Inactive Listings</span>
+                <h2>{{ inactive_listings }}</h2>
+                <p>Draft, inactive or archived</p>
+            </div>
+
+            <div class="stat-card stat-views">
+                <span>Total Listing Views</span>
+                <h2>{{ total_views }}</h2>
+                <p>Views across all your listings</p>
+            </div>
+
+        </div>
+
+
+        <!-- Recent Listings -->
+
+        <div class="dashboard-section">
+
+            <div class="dashboard-section-heading">
+
+                <div>
+                    <h2>Recent Listings</h2>
+                    <p>Manage your latest marketplace listings.</p>
+                </div>
+
+                <a href="{% url 'my_listings' %}">
+                    View All
+                </a>
+
+            </div>
+
+
+            <div class="dashboard-table-wrapper">
+
+                <table class="dashboard-table">
+
+                    <thead>
+                        <tr>
+                            <th>Listing</th>
+                            <th>Category</th>
+                            <th>Price</th>
+                            <th>Views</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for listing in recent_listings %}
+
+                        <tr>
+
+                            <td>
+                                <div class="dashboard-listing-name">
+
+                                    {% with listing.images.all|first as photo %}
+
+                                    {% if photo %}
+                                    <img src="{{ photo.image.url }}" alt="{{ photo.alt_text|default:listing.title }}">
+                                    {% else %}
+                                    <div class="dashboard-image-placeholder">
+                                        CM
+                                    </div>
+                                    {% endif %}
+
+                                    {% endwith %}
+
+                                    <a href="{{ listing.get_absolute_url }}">
+                                        {{ listing.title }}
+                                    </a>
+
+                                </div>
+                            </td>
+
+                            <td>{{ listing.category.name }}</td>
+
+                            <td>
+                                KSh {{ listing.price|floatformat:2 }}
+                            </td>
+
+                            <td>{{ listing.views }}</td>
+
+                            <td>
+                                <span class="status-label status-{{ listing.status }}">
+                                    {{ listing.get_status_display }}
+                                </span>
+                            </td>
+
+                            <td>
+                                <div class="dashboard-actions">
+
+                                    <a href="{% url 'listing_update' listing.slug %}">
+                                        Edit
+                                    </a>
+
+                                    <a href="{% url 'listing_delete' listing.slug %}">
+                                        Delete
+                                    </a>
+
+                                </div>
+                            </td>
+
+                        </tr>
+
+                        {% empty %}
+
+                        <tr>
+                            <td colspan="6" class="dashboard-empty">
+                                <h3>No listings yet</h3>
+                                <p>Publish your first listing to get started.</p>
+
+                                <a href="{% url 'listing_create' %}" class="btn-primary">
+                                    Create Your First Listing
+                                </a>
+                            </td>
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+
+        <!-- Account Information -->
+
+        <div class="dashboard-section account-summary">
+
+            <h2>Account Information</h2>
+
+            <div class="account-information">
+
+                <div>
+                    <span>Username</span>
+                    <strong>{{ request.user.username }}</strong>
+                </div>
+
+                <div>
+                    <span>Email Address</span>
+                    <strong>{{ request.user.email }}</strong>
+                </div>
+
+                <div>
+                    <span>Phone Number</span>
+                    <strong>
+                        {{ request.user.phone_number|default:"Not provided" }}
+                    </strong>
+                </div>
+
+                <div>
+                    <span>Account Type</span>
+                    <strong>Seller</strong>
+                </div>
+
+            </div>
+
+            <a href="{% url 'profile' %}" class="edit-profile-link">
+                Edit Profile
+            </a>
+
+        </div>
+
+    </div>
+
+</section>
+
+{% endblock %}
