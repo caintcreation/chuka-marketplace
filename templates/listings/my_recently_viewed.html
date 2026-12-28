@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+
+{% block title %}Recently Viewed | Chuka Marketplace{% endblock %}
+
+{% block content %}
+
+<section class="container" style="padding:40px 0;">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:15px;margin-bottom:30px;">
+        <div>
+            <h1>Recently Viewed</h1>
+            <p>Listings you have explored recently.</p>
+        </div>
+        <a href="{% url 'listing_list' %}" class="btn-primary">
+            Explore Listings
+        </a>
+    </div>
+
+    <div class="favourites-grid">
+        {% for item in recently_viewed %}
+        <article class="favourite-card">
+            <a href="{{ item.listing.get_absolute_url }}">
+                {% with item.listing.images.all|first as photo %}
+                {% if photo %}
+                <img src="{{ photo.image.url }}" alt="{{ photo.alt_text|default:item.listing.title }}" class="favourite-image">
+                {% else %}
+                <div class="favourite-placeholder">
+                    No Image Available
+                </div>
+                {% endif %}
+                {% endwith %}
+            </a>
+
+            <div class="favourite-content">
+                <span>{{ item.listing.category.name }}</span>
+                <h3>
+                    <a href="{{ item.listing.get_absolute_url }}">
+                        {{ item.listing.title }}
+                    </a>
+                </h3>
+                <h2>KSh {{ item.listing.price|floatformat:2 }}</h2>
+                <p>{{ item.listing.location }}</p>
+                <small>Viewed: {{ item.viewed_at|date:"d M Y, H:i" }}</small>
+            </div>
+        </article>
+        {% empty %}
+        <div class="favourites-empty">
+            <h2>No recently viewed listings</h2>
+            <p>Listings you open will appear here.</p>
+            <a href="{% url 'listing_list' %}" class="btn-primary">
+                Browse Marketplace
+            </a>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+
+{% endblock %}

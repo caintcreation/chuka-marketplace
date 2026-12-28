@@ -9,6 +9,42 @@ urlpatterns = [
     path('mine/', views.my_listings, name='my_listings'),
 
     path(
+        'recently-viewed/',
+        views.my_recently_viewed_listings,
+        name='my_recently_viewed_listings'
+    ),
+
+    path(
+        'favourites/',
+        views.my_favorites,
+        name='my_favourites',
+    ),
+
+    path(
+        'favorites/',
+        views.my_favorites,
+        name='my_favorites',
+    ),
+
+    path(
+        '<slug:slug>/favorite/',
+        views.toggle_favorite,
+        name='toggle_favorite',
+    ),
+
+    path(
+        '<slug:slug>/enquire/',
+        views.create_enquiry,
+        name='create_enquiry',
+    ),
+
+    path(
+        'enquiries/<int:pk>/reply/',
+        views.reply_to_enquiry,
+        name='reply_to_enquiry',
+    ),
+
+    path(
         '<slug:slug>/',
         views.listing_detail,
         name='listing_detail'

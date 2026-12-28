@@ -62,6 +62,24 @@
                 Contact Seller
             </a>
 
+            {% if user.is_authenticated and user.user_type == 'buyer' and user != listing.seller %}
+            <form method="post" action="{% url 'toggle_favorite' listing.slug %}" class="favorite-form">
+                {% csrf_token %}
+                <button type="submit" class="btn-secondary">
+                    {% if is_favorited %}Remove from saved listings{% else %}Save listing{% endif %}
+                </button>
+            </form>
+
+            <section class="detail-interaction">
+                <h2>Ask the seller</h2>
+                <form method="post" action="{% url 'create_enquiry' listing.slug %}">
+                    {% csrf_token %}
+                    {{ enquiry_form.as_p }}
+                    <button type="submit" class="btn-primary">Send enquiry</button>
+                </form>
+            </section>
+            {% endif %}
+
             {% if user == listing.seller %}
 
             <div class="owner-actions">

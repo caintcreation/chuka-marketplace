@@ -2,7 +2,7 @@ from django import forms
 from django.core.exceptions import ValidationError
 from PIL import Image
 
-from .models import Category, Listing, ListingImage
+from .models import Category, Enquiry, Listing, ListingImage
 
 
 class ListingForm(forms.ModelForm):
@@ -55,3 +55,29 @@ class ListingImageForm(forms.ModelForm):
             except Exception as exc:
                 raise ValidationError('Upload a valid image file.') from exc
         return image
+
+
+class EnquiryForm(forms.ModelForm):
+    class Meta:
+        model = Enquiry
+        fields = ['message']
+        widgets = {
+            'message': forms.Textarea(attrs={
+                'rows': 4,
+                'placeholder': 'Ask the seller about this listing',
+            }),
+        }
+
+
+class EnquiryReplyForm(forms.ModelForm):
+    reply = forms.CharField(
+        max_length=2000,
+        widget=forms.Textarea(attrs={
+            'rows': 3,
+            'placeholder': 'Write a reply to the buyer',
+        }),
+    )
+
+    class Meta:
+        model = Enquiry
+        fields = ['reply']

@@ -9,6 +9,8 @@ in Chuka, Kenya.
 - User registration and authentication
 - Product and service listings
 - Search and filtering
+- Saved listings for buyers
+- Buyer enquiries and seller replies
 - Seller dashboards
 - Buyer and seller communication
 - Marketplace administration
@@ -102,3 +104,4 @@ GitHub: https://github.com/caintcreation
 - Individual listing pages
 - Listing view tracking
 - Seller ownership permissions
+- Saved listings and enquiries between buyers and sellers

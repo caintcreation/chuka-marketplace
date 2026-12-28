@@ -2,7 +2,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from accounts.models import User
-from listings.models import Category, Listing
+from listings.models import Category, Enquiry, Favorite, Listing, RecentlyViewedListing
 
 
 class SellerDashboardTests(TestCase):
@@ -172,3 +172,59 @@ class SellerDashboardTests(TestCase):
             response,
             'seller1@example.com'
         )
+
+    def test_buyer_dashboard_shows_saved_listing_and_enquiry_counts(self):
+        Favorite.objects.create(
+            buyer=self.buyer,
+            listing=self.active_listing,
+        )
+        Enquiry.objects.create(
+            buyer=self.buyer,
+            listing=self.active_listing,
+            message='Is this laptop available?',
+        )
+        self.client.force_login(self.buyer)
+
+        response = self.client.get(reverse('buyer_dashboard'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context['favourites_count'], 1)
+        self.assertEqual(response.context['enquiries_count'], 1)
+        self.assertContains(response, 'My Active Laptop')
+        self.assertContains(response, 'Is this laptop available?')
+
+    def test_buyer_dashboard_shows_recently_viewed_listing(self):
+        RecentlyViewedListing.objects.create(
+            buyer=self.buyer,
+            listing=self.active_listing,
+        )
+        self.client.force_login(self.buyer)
+
+        response = self.client.get(reverse('buyer_dashboard'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Recently Viewed')
+        self.assertContains(response, 'My Active Laptop')
+        self.assertContains(response, 'Viewed:')
+        self.assertEqual(
+            list(response.context['recently_viewed']),
+            [RecentlyViewedListing.objects.get(
+                buyer=self.buyer,
+                listing=self.active_listing,
+            )],
+        )
+
+    def test_seller_dashboard_shows_received_enquiries(self):
+        Enquiry.objects.create(
+            buyer=self.buyer,
+            listing=self.active_listing,
+            message='Can I collect this today?',
+        )
+        self.client.force_login(self.seller)
+
+        response = self.client.get(reverse('seller_dashboard'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context['enquiries_count'], 1)
+        self.assertContains(response, 'Can I collect this today?')
+        self.assertContains(response, 'buyer1')

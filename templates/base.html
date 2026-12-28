@@ -8,7 +8,7 @@
 
     <title>{% block title %}Chuka Marketplace{% endblock %}</title>
 
-    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=20261227">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=20261227-buyer-features">
 </head>
 
 <body>
@@ -42,6 +42,16 @@
 
                 <a href="{% url 'my_listings' %}" class="login-link">
                     My Listings
+                </a>
+
+                {% elif user.user_type == 'buyer' %}
+
+                <a href="{% url 'buyer_dashboard' %}" class="login-link">
+                    Dashboard
+                </a>
+
+                <a href="{% url 'my_favourites' %}" class="login-link">
+                    My Favourites
                 </a>
 
                 {% endif %}

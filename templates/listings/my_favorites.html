@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+
+{% block title %}My Favourites | Chuka Marketplace{% endblock %}
+
+{% block content %}
+
+<section class="container" style="padding:40px 0;">
+
+    <div
+        style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:15px;margin-bottom:30px;">
+        <div>
+            <h1>My Favourites</h1>
+            <p>Listings you have saved for later.</p>
+        </div>
+
+        <a href="{% url 'listing_list' %}" class="btn-primary">
+            Explore Listings
+        </a>
+    </div>
+
+    <div class="favourites-grid">
+
+        {% for favorite in favorites %}
+
+        <article class="favourite-card">
+
+            <a href="{{ favorite.listing.get_absolute_url }}">
+
+                {% with favorite.listing.images.all|first as photo %}
+
+                {% if photo %}
+                <img src="{{ photo.image.url }}" alt="{{ photo.alt_text|default:favorite.listing.title }}" class="favourite-image">
+                {% else %}
+                <div class="favorite-placeholder">
+                    No Image Available
+                </div>
+                {% endif %}
+
+                {% endwith %}
+
+            </a>
+
+            <div class="favourite-content">
+
+                <span>{{ favorite.listing.category.name }}</span>
+
+                <h3>
+                    <a href="{{ favorite.listing.get_absolute_url }}">
+                        {{ favorite.listing.title }}
+                    </a>
+                </h3>
+
+                <h2>KSh {{ favorite.listing.price|floatformat:2 }}</h2>
+
+                <p>{{ favorite.listing.location }}</p>
+
+                <form method="POST" action="{% url 'toggle_favorite' favorite.listing.slug %}">
+                    {% csrf_token %}
+                    <button type="submit" class="remove-favourite">
+                        Remove from Favourites
+                    </button>
+                </form>
+
+            </div>
+
+        </article>
+
+        {% empty %}
+
+        <div class="favourites-empty">
+            <h2>No favourites yet</h2>
+            <p>Save interesting listings and they will appear here.</p>
+
+            <a href="{% url 'listing_list' %}" class="btn-primary">
+                Browse Marketplace
+            </a>
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+</section>
+
+{% endblock %}

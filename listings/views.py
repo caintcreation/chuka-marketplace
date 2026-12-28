@@ -8,9 +8,16 @@ from django.db.models import F, Q
 from django.forms import inlineformset_factory
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
-
-from .forms import ListingForm, ListingImageForm
-from .models import Category, Listing, ListingImage
+from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.http import require_POST
+from .models import Category, Listing, ListingImage, Favorite, Enquiry,RecentlyViewedListing
+from .forms import (
+    EnquiryForm,
+    EnquiryReplyForm,
+    ListingForm,
+    ListingImageForm,
+)
 
 
 ListingImageFormSet = inlineformset_factory(
@@ -32,7 +39,8 @@ def available_listings():
 
 def home(request):
     query = request.GET.get('q', '').strip()
-    listings = available_listings().select_related('seller', 'category').prefetch_related('images')
+    listings = available_listings().select_related(
+        'seller', 'category').prefetch_related('images')
     if query:
         listings = listings.filter(
             Q(title__icontains=query)
@@ -89,7 +97,8 @@ def listing_list(request):
         else:
             category_slug = ''
 
-    valid_listing_types = {value for value, _label in Listing.ListingType.choices}
+    valid_listing_types = {value for value,
+                           _label in Listing.ListingType.choices}
     if listing_type in valid_listing_types:
         listings = listings.filter(listing_type=listing_type)
     else:
@@ -146,7 +155,8 @@ def listing_list(request):
 
 def listing_detail(request, slug):
     listing = get_object_or_404(
-        Listing.objects.select_related('seller', 'category').prefetch_related('images'),
+        Listing.objects.select_related(
+            'seller', 'category').prefetch_related('images'),
         slug=slug,
     )
     if listing.status not in (Listing.Status.AVAILABLE, Listing.Status.ACTIVE):
@@ -154,7 +164,110 @@ def listing_detail(request, slug):
             raise Http404
     Listing.objects.filter(pk=listing.pk).update(views=F('views') + 1)
     listing.refresh_from_db(fields=['views'])
-    return render(request, 'listings/listing_detail.html', {'listing': listing})
+    listing.get_recently_viewed(request)
+    is_buyer = (
+        request.user.is_authenticated
+        and request.user.user_type == 'buyer'
+    )
+    is_favorited = (
+        is_buyer
+        and Favorite.objects.filter(buyer=request.user, listing=listing).exists()
+    )
+    enquiry_form = (
+        EnquiryForm()
+        if is_buyer and request.user.pk != listing.seller_id
+        else None
+    )
+    return render(request, 'listings/listing_detail.html', {
+        'listing': listing,
+        'is_favorited': is_favorited,
+        'is_favourite': is_favorited,
+        'enquiry_form': enquiry_form,
+    })
+
+
+@login_required
+@require_POST
+def toggle_favorite(request, slug):
+    listing = get_object_or_404(Listing, slug=slug)
+    if request.user.user_type != 'buyer':
+        messages.error(request, 'Only buyer accounts can save listings.')
+        return redirect(listing.get_absolute_url())
+
+    favorite = Favorite.objects.filter(
+        buyer=request.user,
+        listing=listing,
+    ).first()
+    if favorite:
+        favorite.delete()
+        messages.success(request, 'Listing removed from your saved listings.')
+    elif (
+        request.user.pk != listing.seller_id
+        and listing.status in (Listing.Status.AVAILABLE, Listing.Status.ACTIVE)
+    ):
+        Favorite.objects.get_or_create(buyer=request.user, listing=listing)
+        messages.success(request, 'Listing saved to your buyer dashboard.')
+    else:
+        messages.error(request, 'This listing cannot be saved.')
+
+    next_url = request.POST.get('next', '')
+    if next_url and url_has_allowed_host_and_scheme(
+        next_url,
+        allowed_hosts={request.get_host()},
+    ):
+        return redirect(next_url)
+    return redirect(listing.get_absolute_url())
+
+
+@login_required
+@require_POST
+def create_enquiry(request, slug):
+    listing = get_object_or_404(
+        Listing,
+        slug=slug,
+        status__in=(Listing.Status.AVAILABLE, Listing.Status.ACTIVE),
+    )
+    if request.user.user_type != 'buyer':
+        messages.error(request, 'Only buyer accounts can send enquiries.')
+        return redirect(listing.get_absolute_url())
+    if request.user.pk == listing.seller_id:
+        messages.error(request, 'You cannot enquire about your own listing.')
+        return redirect(listing.get_absolute_url())
+
+    form = EnquiryForm(request.POST)
+    if form.is_valid():
+        enquiry = form.save(commit=False)
+        enquiry.buyer = request.user
+        enquiry.listing = listing
+        enquiry.save()
+        messages.success(request, 'Your enquiry was sent to the seller.')
+        return redirect('buyer_dashboard')
+
+    messages.error(request, next(iter(form.errors.values()))[0])
+    return redirect(listing.get_absolute_url())
+
+
+@login_required
+@require_POST
+def reply_to_enquiry(request, pk):
+    if request.user.user_type != 'seller':
+        messages.error(request, 'Only seller accounts can reply to enquiries.')
+        return redirect('home')
+
+    enquiry = get_object_or_404(
+        Enquiry.objects.select_related('listing', 'buyer'),
+        pk=pk,
+        listing__seller=request.user,
+    )
+    form = EnquiryReplyForm(request.POST, instance=enquiry)
+    if form.is_valid():
+        enquiry = form.save(commit=False)
+        enquiry.replied_at = timezone.now() if enquiry.reply.strip() else None
+        enquiry.save(update_fields=['reply', 'replied_at'])
+        messages.success(request, 'Your reply was saved.')
+    else:
+        messages.error(request, next(iter(form.errors.values()))[0])
+    return redirect('seller_dashboard')
 
 
 @login_required
@@ -165,7 +278,8 @@ def listing_create(request):
 
     if request.method == 'POST':
         form = ListingForm(request.POST)
-        image_formset = ListingImageFormSet(request.POST, request.FILES, instance=Listing())
+        image_formset = ListingImageFormSet(
+            request.POST, request.FILES, instance=Listing())
         if form.is_valid() and image_formset.is_valid():
             with transaction.atomic():
                 listing = form.save(commit=False)
@@ -191,7 +305,8 @@ def listing_update(request, slug):
     listing = get_object_or_404(Listing, slug=slug, seller=request.user)
     if request.method == 'POST':
         form = ListingForm(request.POST, instance=listing)
-        image_formset = ListingImageFormSet(request.POST, request.FILES, instance=listing)
+        image_formset = ListingImageFormSet(
+            request.POST, request.FILES, instance=listing)
         if form.is_valid() and image_formset.is_valid():
             with transaction.atomic():
                 form.save()
@@ -222,7 +337,8 @@ def listing_delete(request, slug):
 
 @login_required
 def my_listings(request):
-    listings = Listing.objects.filter(seller=request.user).select_related('category').prefetch_related('images').order_by('-created_at')
+    listings = Listing.objects.filter(seller=request.user).select_related(
+        'category').prefetch_related('images').order_by('-created_at')
     return render(request, 'listings/my_listings.html', {
         'listings': listings,
         'status_choices': Listing.Status.choices,
@@ -240,3 +356,46 @@ def update_listing_status(request, slug):
             listing.save(update_fields=['status', 'updated_at'])
             messages.success(request, 'Listing status updated successfully.')
     return redirect('my_listings')
+
+
+@login_required
+def my_favorites(request):
+    if request.user.user_type != 'buyer':
+        messages.error(request, 'Only buyers can access saved listings.')
+        return redirect('home')
+
+    favorites = Favorite.objects.filter(
+        buyer=request.user
+    ).select_related(
+        'listing',
+        'listing__category',
+        'listing__seller'
+    ).prefetch_related(
+        'listing__images'
+    )
+
+    return render(request, 'listings/my_favorites.html', {
+        'favorites': favorites,
+        'favourites': favorites,
+    })
+
+
+@login_required
+def my_recently_viewed_listings(request):
+    if request.user.user_type != 'buyer':
+        messages.error(request, 'Only buyers can access recently viewed listings.')
+        return redirect('home')
+
+    recently_viewed = RecentlyViewedListing.objects.filter(
+        buyer=request.user
+    ).select_related(
+        'listing',
+        'listing__category',
+        'listing__seller'
+    ).prefetch_related(
+        'listing__images'
+    ).order_by('-viewed_at')
+
+    return render(request, 'listings/my_recently_viewed.html', {
+        'recently_viewed': recently_viewed,
+    })

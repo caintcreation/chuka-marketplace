@@ -1,0 +1,348 @@
+{% extends 'base.html' %}
+
+{% block title %}Buyer Dashboard | Chuka Marketplace{% endblock %}
+
+{% block content %}
+
+<section class="dashboard-wrapper">
+
+    <aside class="dashboard-sidebar">
+
+        <div class="dashboard-brand">
+            <h2>Buyer Centre</h2>
+            <p>Your marketplace account</p>
+        </div>
+
+        <nav class="dashboard-nav">
+
+            <a href="{% url 'buyer_dashboard' %}" class="active">
+                Overview
+            </a>
+
+            <a href="{% url 'listing_list' %}">
+                Browse Listings
+            </a>
+
+            <a href="{% url 'buyer_dashboard' %}#saved-listings">
+                Saved Listings
+            </a>
+
+            <a href="{% url 'my_favourites' %}">
+                My Favourites
+            </a>
+
+            <a href="{% url 'buyer_dashboard' %}#recently-viewed">
+                Recently Viewed
+            </a>
+
+            <a href="{% url 'buyer_dashboard' %}#buyer-enquiries">
+                My Enquiries
+            </a>
+
+            <a href="{% url 'profile' %}">
+                My Profile
+            </a>
+
+            <a href="{% url 'home' %}">
+                View Marketplace
+            </a>
+
+        </nav>
+
+        <div class="dashboard-sidebar-bottom">
+            <p>Chuka Marketplace</p>
+            <small>Buyer Account</small>
+        </div>
+
+    </aside>
+
+    <div class="dashboard-main">
+
+        <div class="dashboard-topbar">
+            <div>
+                <h1>Buyer Dashboard</h1>
+                <p>Welcome back, {{ request.user.username }}.</p>
+            </div>
+
+            <a href="{% url 'listing_list' %}" class="btn-primary">
+                Browse Listings
+            </a>
+        </div>
+
+        <div class="dashboard-stats">
+
+            <div class="stat-card">
+                <span>Available Listings</span>
+                <h2>{{ total_available_listings }}</h2>
+                <p>Listings you can explore</p>
+            </div>
+
+            <div class="stat-card">
+                <span>Saved Listings</span>
+                <h2>{{ favourites_count }}</h2>
+                <p>Your favourites</p>
+            </div>
+
+            <div class="stat-card">
+                <span>My Enquiries</span>
+                <h2>{{ enquiries_count }}</h2>
+                <p>Conversations with sellers</p>
+            </div>
+
+        </div>
+
+        <div class="dashboard-section" id="discover-listings">
+
+            <div class="dashboard-section-heading">
+                <div>
+                    <h2>Discover Listings</h2>
+                    <p>Explore the latest products and services in Chuka.</p>
+                </div>
+                <a href="{% url 'listing_list' %}">
+                    View All
+                </a>
+            </div>
+
+            <div class="dashboard-table-wrapper">
+
+                <table class="dashboard-table">
+
+                    <thead>
+                        <tr>
+                            <th>Listing</th>
+                            <th>Category</th>
+                            <th>Price</th>
+                            <th>Location</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for listing in recent_listings %}
+
+                        <tr>
+
+                            <td>
+                                <div class="dashboard-listing-name">
+
+                                    {% with listing.images.all|first as photo %}
+
+                                    {% if photo %}
+                                    <img src="{{ photo.image.url }}" alt="{{ photo.alt_text|default:listing.title }}">
+                                    {% else %}
+                                    <div class="dashboard-image-placeholder">
+                                        CM
+                                    </div>
+                                    {% endif %}
+
+                                    {% endwith %}
+
+                                    {{ listing.title }}
+
+                                </div>
+                            </td>
+
+                            <td>{{ listing.category.name }}</td>
+
+                            <td>KSh {{ listing.price|floatformat:2 }}</td>
+
+                            <td>{{ listing.location }}</td>
+
+                            <td>
+                                <a href="{{ listing.get_absolute_url }}">
+                                    View Listing
+                                </a>
+                            </td>
+
+                        </tr>
+
+                        {% empty %}
+
+                        <tr>
+                            <td colspan="5" class="dashboard-empty">
+                                <h3>No listings available</h3>
+                                <p>New marketplace listings will appear here.</p>
+                            </td>
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+        <div class="dashboard-section" id="recently-viewed">
+            <div class="dashboard-section-heading">
+                <div>
+                    <h2>Recently Viewed</h2>
+                    <p>Listings you have explored recently.</p>
+                </div>
+                <a href="{% url 'listing_list' %}">
+                    Browse More
+                </a>
+            </div>
+
+            <div class="favourites-grid">
+                {% for item in recently_viewed %}
+                <article class="favourite-card">
+                    <a href="{{ item.listing.get_absolute_url }}">
+                        {% with item.listing.images.all|first as photo %}
+                        {% if photo %}
+                        <img src="{{ photo.image.url }}" alt="{{ photo.alt_text|default:item.listing.title }}" class="favourite-image">
+                        {% else %}
+                        <div class="favourite-placeholder">
+                            No Image Available
+                        </div>
+                        {% endif %}
+                        {% endwith %}
+                    </a>
+
+                    <div class="favourite-content">
+                        <h3>
+                            <a href="{{ item.listing.get_absolute_url }}">
+                                {{ item.listing.title }}
+                            </a>
+                        </h3>
+                        <h2>KSh {{ item.listing.price|floatformat:2 }}</h2>
+                        <p>{{ item.listing.location }}</p>
+                        <small>Viewed: {{ item.viewed_at|date:"d M Y, H:i" }}</small>
+                    </div>
+                </article>
+                {% empty %}
+                <div class="favourites-empty">
+                    <h3>No recently viewed listings</h3>
+                    <p>Listings you open will appear here.</p>
+                    <a href="{% url 'listing_list' %}" class="btn-primary">
+                        Explore Listings
+                    </a>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="dashboard-section" id="saved-listings">
+            <div class="dashboard-section-heading">
+                <div>
+                    <h2>Saved Listings</h2>
+                    <p>Listings you want to come back to.</p>
+                </div>
+            </div>
+
+            <div class="dashboard-table-wrapper">
+                <table class="dashboard-table">
+                    <thead>
+                        <tr>
+                            <th>Listing</th>
+                            <th>Price</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for favorite in saved_favorites %}
+                        <tr>
+                            <td>
+                                {% if favorite.listing.status == 'available' or favorite.listing.status == 'active' %}
+                                <a href="{{ favorite.listing.get_absolute_url }}">{{ favorite.listing.title }}</a>
+                                {% else %}
+                                {{ favorite.listing.title }}
+                                {% endif %}
+                            </td>
+                            <td>KSh {{ favorite.listing.price|floatformat:2 }}</td>
+                            <td>{{ favorite.listing.get_status_display }}</td>
+                            <td>
+                                <form method="post" action="{% url 'toggle_favorite' favorite.listing.slug %}">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="next" value="{% url 'buyer_dashboard' %}#saved-listings">
+                                    <button type="submit" class="btn-secondary">Remove</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="4" class="dashboard-empty">
+                                <h3>No saved listings yet</h3>
+                                <p>Save a listing to find it here later.</p>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="dashboard-section" id="buyer-enquiries">
+            <div class="dashboard-section-heading">
+                <div>
+                    <h2>My Enquiries</h2>
+                    <p>Messages you have sent to sellers.</p>
+                </div>
+            </div>
+
+            {% for enquiry in recent_enquiries %}
+            <article class="dashboard-enquiry">
+                <div class="dashboard-enquiry-heading">
+                    <strong>{{ enquiry.listing.title }}</strong>
+                    <span>To {{ enquiry.listing.seller.username }} · {{ enquiry.created_at|date:"M d, Y" }}</span>
+                </div>
+                <p>{{ enquiry.message }}</p>
+                {% if enquiry.reply %}
+                <div class="dashboard-enquiry-reply">
+                    <strong>Seller reply</strong>
+                    <p>{{ enquiry.reply }}</p>
+                </div>
+                {% else %}
+                <p class="dashboard-enquiry-pending">Waiting for the seller to reply.</p>
+                {% endif %}
+            </article>
+            {% empty %}
+            <p class="dashboard-empty">You have not sent any enquiries yet.</p>
+            {% endfor %}
+        </div>
+
+        <div class="dashboard-section account-summary">
+
+            <h2>Account Information</h2>
+
+            <div class="account-information">
+
+                <div>
+                    <span>Username</span>
+                    <strong>{{ request.user.username }}</strong>
+                </div>
+
+                <div>
+                    <span>Email Address</span>
+                    <strong>{{ request.user.email }}</strong>
+                </div>
+
+                <div>
+                    <span>Phone Number</span>
+                    <strong>
+                        {{ request.user.phone_number|default:"Not provided" }}
+                    </strong>
+                </div>
+
+                <div>
+                    <span>Account Type</span>
+                    <strong>Buyer</strong>
+                </div>
+
+            </div>
+
+            <a href="{% url 'profile' %}" class="edit-profile-link">
+                Edit Profile
+            </a>
+
+        </div>
+
+    </div>
+
+</section>
+
+{% endblock %}

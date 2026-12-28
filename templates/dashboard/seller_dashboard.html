@@ -23,6 +23,10 @@
                 My Listings
             </a>
 
+            <a href="{% url 'seller_dashboard' %}#enquiries">
+                Buyer Enquiries
+            </a>
+
             <a href="{% url 'listing_create' %}">
                 Create Listing
             </a>
@@ -93,6 +97,12 @@
                 <span>Total Listing Views</span>
                 <h2>{{ total_views }}</h2>
                 <p>Views across all your listings</p>
+            </div>
+
+            <div class="stat-card">
+                <span>Buyer Enquiries</span>
+                <h2>{{ enquiries_count }}</h2>
+                <p>Messages from interested buyers</p>
             </div>
 
         </div>
@@ -210,6 +220,35 @@
 
             </div>
 
+        </div>
+
+        <div class="dashboard-section" id="enquiries">
+            <div class="dashboard-section-heading">
+                <div>
+                    <h2>Buyer Enquiries</h2>
+                    <p>Questions buyers have sent about your listings.</p>
+                </div>
+            </div>
+
+            {% for enquiry in recent_enquiries %}
+            <article class="dashboard-enquiry">
+                <div class="dashboard-enquiry-heading">
+                    <strong>{{ enquiry.listing.title }}</strong>
+                    <span>From {{ enquiry.buyer.username }} · {{ enquiry.created_at|date:"M d, Y" }}</span>
+                </div>
+                <p>{{ enquiry.message }}</p>
+                <form method="post" action="{% url 'reply_to_enquiry' enquiry.pk %}" class="dashboard-enquiry-reply-form">
+                    {% csrf_token %}
+                    <label for="reply-{{ enquiry.pk }}">Your reply</label>
+                    <textarea id="reply-{{ enquiry.pk }}" name="reply" rows="3" maxlength="2000" required>{{ enquiry.reply }}</textarea>
+                    <button type="submit" class="btn-primary">
+                        {% if enquiry.reply %}Update reply{% else %}Send reply{% endif %}
+                    </button>
+                </form>
+            </article>
+            {% empty %}
+            <p class="dashboard-empty">You have no buyer enquiries yet.</p>
+            {% endfor %}
         </div>
 
 

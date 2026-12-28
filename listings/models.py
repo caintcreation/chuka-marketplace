@@ -3,6 +3,7 @@ from django.core.validators import MinValueValidator
 from django.db import models
 from django.urls import reverse
 from django.utils.text import slugify
+from django.utils import timezone
 
 
 class Category(models.Model):
@@ -98,6 +99,14 @@ class Listing(models.Model):
     def get_absolute_url(self):
         return reverse('listing_detail', kwargs={'slug': self.slug})
 
+    def get_recently_viewed(self, request):
+        if request.user.is_authenticated and request.user.user_type == 'buyer':
+            RecentlyViewedListing.objects.update_or_create(
+                buyer=request.user,
+                listing=self,
+                defaults={'viewed_at': timezone.now()},
+            )
+
 
 class ListingImage(models.Model):
     listing = models.ForeignKey(
@@ -112,3 +121,81 @@ class ListingImage(models.Model):
 
     def __str__(self):
         return f'Image for {self.listing}'
+
+
+class Favorite(models.Model):
+    buyer = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='favorites',
+    )
+    listing = models.ForeignKey(
+        Listing,
+        on_delete=models.CASCADE,
+        related_name='favorites',
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ('-created_at',)
+        constraints = [
+            models.UniqueConstraint(
+                fields=('buyer', 'listing'),
+                name='unique_buyer_listing_favorite',
+            ),
+        ]
+
+    def __str__(self):
+        return f'{self.buyer} saved {self.listing}'
+
+
+class Enquiry(models.Model):
+    listing = models.ForeignKey(
+        Listing,
+        on_delete=models.CASCADE,
+        related_name='enquiries',
+    )
+    buyer = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='sent_enquiries',
+    )
+    message = models.TextField(max_length=2000)
+    reply = models.TextField(max_length=2000, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    replied_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ('-created_at',)
+
+    def __str__(self):
+        return f'Enquiry from {self.buyer} about {self.listing}'
+
+class RecentlyViewedListing(models.Model):
+    buyer = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='recently_viewed_listings',
+    )
+    listing = models.ForeignKey(
+        Listing,
+        on_delete=models.CASCADE,
+        related_name='recently_viewed_by',
+    )
+    viewed_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ('-viewed_at',)
+        constraints = [
+            models.UniqueConstraint(
+                fields=('buyer', 'listing'),
+                name='unique_buyer_listing_recently_viewed',
+            ),
+        ]
+
+        indexes = [
+            models.Index(fields=['buyer', 'viewed_at']),
+        ]
+
+    def __str__(self):
+        return f'{self.buyer} recently viewed {self.listing}'

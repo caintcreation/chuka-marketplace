@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Category, Listing, ListingImage
+from .models import Category, Listing, ListingImage, Favorite
 
 
 class ListingImageInline(admin.TabularInline):
@@ -39,3 +39,9 @@ class ListingAdmin(admin.ModelAdmin):
     readonly_fields = ('views', 'created_at', 'updated_at')
 
     inlines = [ListingImageInline]
+
+    @admin.register(Favorite)
+    class FavoriteAdmin(admin.ModelAdmin):
+        list_display = ('buyer', 'listing', 'created_at')
+        list_filter = ('created_at',)
+        search_fields = ('buyer__username', 'listing__title')

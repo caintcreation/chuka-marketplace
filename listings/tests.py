@@ -8,7 +8,7 @@ from django.test.utils import override_settings
 from django.urls import reverse
 
 from accounts.models import User
-from .models import Category, Listing
+from .models import Category, Enquiry, Favorite, Listing, RecentlyViewedListing
 
 
 class ListingTests(TestCase):
@@ -323,3 +323,118 @@ class ListingTests(TestCase):
             self.listing.status,
             'sold'
         )
+
+    def test_buyer_can_save_and_remove_a_listing(self):
+        self.client.force_login(self.buyer)
+        favorite_url = reverse('toggle_favorite', kwargs={'slug': self.listing.slug})
+
+        response = self.client.post(favorite_url)
+
+        self.assertRedirects(response, self.listing.get_absolute_url())
+        self.assertTrue(
+            Favorite.objects.filter(
+                buyer=self.buyer,
+                listing=self.listing,
+            ).exists()
+        )
+
+        response = self.client.post(favorite_url)
+
+        self.assertRedirects(response, self.listing.get_absolute_url())
+        self.assertFalse(
+            Favorite.objects.filter(
+                buyer=self.buyer,
+                listing=self.listing,
+            ).exists()
+        )
+
+    def test_buyer_viewing_listing_is_recorded_once_and_refreshed(self):
+        self.client.force_login(self.buyer)
+        detail_url = reverse('listing_detail', kwargs={'slug': self.listing.slug})
+
+        self.client.get(detail_url)
+        viewed = RecentlyViewedListing.objects.get(
+            buyer=self.buyer,
+            listing=self.listing,
+        )
+        first_viewed_at = viewed.viewed_at
+
+        self.client.get(detail_url)
+
+        viewed.refresh_from_db()
+        self.assertEqual(
+            RecentlyViewedListing.objects.filter(
+                buyer=self.buyer,
+                listing=self.listing,
+            ).count(),
+            1,
+        )
+        self.assertGreaterEqual(viewed.viewed_at, first_viewed_at)
+
+    def test_buyer_can_access_saved_listings_page(self):
+        Favorite.objects.create(buyer=self.buyer, listing=self.listing)
+        self.client.force_login(self.buyer)
+
+        for route_name in ('my_favorites', 'my_favourites'):
+            with self.subTest(route_name=route_name):
+                response = self.client.get(reverse(route_name))
+                self.assertEqual(response.status_code, 200)
+                self.assertContains(response, self.listing.title)
+
+    def test_seller_cannot_save_or_enquire_about_own_listing(self):
+        self.client.force_login(self.seller)
+
+        favorite_response = self.client.post(
+            reverse('toggle_favorite', kwargs={'slug': self.listing.slug})
+        )
+        enquiry_response = self.client.post(
+            reverse('create_enquiry', kwargs={'slug': self.listing.slug}),
+            {'message': 'Is this available?'},
+        )
+
+        self.assertRedirects(favorite_response, self.listing.get_absolute_url())
+        self.assertRedirects(enquiry_response, self.listing.get_absolute_url())
+        self.assertFalse(Favorite.objects.exists())
+        self.assertFalse(Enquiry.objects.exists())
+
+    def test_buyer_enquiry_can_be_replied_to_by_listing_seller(self):
+        self.client.force_login(self.buyer)
+        response = self.client.post(
+            reverse('create_enquiry', kwargs={'slug': self.listing.slug}),
+            {'message': 'Is this laptop still available?'},
+        )
+
+        self.assertRedirects(response, reverse('buyer_dashboard'))
+        enquiry = Enquiry.objects.get(
+            buyer=self.buyer,
+            listing=self.listing,
+        )
+        self.assertEqual(enquiry.message, 'Is this laptop still available?')
+
+        self.client.force_login(self.seller)
+        response = self.client.post(
+            reverse('reply_to_enquiry', kwargs={'pk': enquiry.pk}),
+            {'reply': 'Yes, it is available.'},
+        )
+
+        self.assertRedirects(response, reverse('seller_dashboard'))
+        enquiry.refresh_from_db()
+        self.assertEqual(enquiry.reply, 'Yes, it is available.')
+        self.assertIsNotNone(enquiry.replied_at)
+
+    def test_buyer_cannot_reply_to_an_enquiry(self):
+        enquiry = Enquiry.objects.create(
+            listing=self.listing,
+            buyer=self.buyer,
+            message='Is this available?',
+        )
+        self.client.force_login(self.buyer)
+
+        response = self.client.post(
+            reverse('reply_to_enquiry', kwargs={'pk': enquiry.pk}),
+            {'reply': 'Yes.'},
+        )
+
+        self.assertRedirects(response, reverse('home'))
+        enquiry.refresh_from_db()
+        self.assertEqual(enquiry.reply, '')

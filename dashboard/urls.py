@@ -7,4 +7,9 @@ urlpatterns = [
         views.dashboard,
         name='seller_dashboard',
     ),
+    path(
+        'buyer/',
+        views.buyer_dashboard,
+        name='buyer_dashboard',
+    ),
 ]
