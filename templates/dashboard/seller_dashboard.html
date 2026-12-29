@@ -236,6 +236,7 @@
                     <strong>{{ enquiry.listing.title }}</strong>
                     <span>From {{ enquiry.buyer.username }} · {{ enquiry.created_at|date:"M d, Y" }}</span>
                 </div>
+                <p>Status: {{ enquiry.get_status_display }}</p>
                 <p>{{ enquiry.message }}</p>
                 <form method="post" action="{% url 'reply_to_enquiry' enquiry.pk %}" class="dashboard-enquiry-reply-form">
                     {% csrf_token %}

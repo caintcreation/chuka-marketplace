@@ -290,6 +290,7 @@
                     <strong>{{ enquiry.listing.title }}</strong>
                     <span>To {{ enquiry.listing.seller.username }} · {{ enquiry.created_at|date:"M d, Y" }}</span>
                 </div>
+                <p>Status: {{ enquiry.get_status_display }}</p>
                 <p>{{ enquiry.message }}</p>
                 {% if enquiry.reply %}
                 <div class="dashboard-enquiry-reply">

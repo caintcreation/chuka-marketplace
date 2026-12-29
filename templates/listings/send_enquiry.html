@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+
+{% block title %}Contact Seller | Chuka Marketplace{% endblock %}
+
+{% block content %}
+
+<section class="container" style="max-width:750px;padding:45px 15px;">
+
+    <h1>Contact Seller</h1>
+    <p>Send an enquiry about this listing.</p>
+
+    <div class="dashboard-section">
+
+        <h3>{{ listing.title }}</h3>
+        <p>KSh {{ listing.price|floatformat:2 }}</p>
+        <p>Seller: {{ listing.seller.username }}</p>
+
+        <form method="POST">
+            {% csrf_token %}
+
+            <div class="form-group">
+                <label for="{{ form.message.id_for_label }}">
+                    Your Message
+                </label>
+
+                {{ form.message }}
+
+                {% for error in form.message.errors %}
+                <p class="form-error">{{ error }}</p>
+                {% endfor %}
+            </div>
+
+            <button type="submit" class="btn-primary">
+                Send Enquiry
+            </button>
+
+            <a href="{{ listing.get_absolute_url }}">
+                Cancel
+            </a>
+
+        </form>
+
+    </div>
+
+</section>
+
+{% endblock %}

@@ -410,6 +410,11 @@ class ListingTests(TestCase):
             listing=self.listing,
         )
         self.assertEqual(enquiry.message, 'Is this laptop still available?')
+        self.assertEqual(enquiry.status, Enquiry.Status.PENDING)
+        self.assertContains(
+            self.client.get(reverse('buyer_dashboard')),
+            'Status: Pending',
+        )
 
         self.client.force_login(self.seller)
         response = self.client.post(
@@ -421,6 +426,24 @@ class ListingTests(TestCase):
         enquiry.refresh_from_db()
         self.assertEqual(enquiry.reply, 'Yes, it is available.')
         self.assertIsNotNone(enquiry.replied_at)
+        self.assertEqual(enquiry.status, Enquiry.Status.RESPONDED)
+
+    def test_buyer_dashboard_enquiry_count_increases_after_submission(self):
+        self.client.force_login(self.buyer)
+        dashboard_url = reverse('buyer_dashboard')
+
+        self.assertEqual(
+            self.client.get(dashboard_url).context['enquiries_count'],
+            0,
+        )
+        self.client.post(
+            reverse('create_enquiry', kwargs={'slug': self.listing.slug}),
+            {'message': 'Is this laptop still available?'},
+        )
+
+        response = self.client.get(dashboard_url)
+        self.assertEqual(response.context['enquiries_count'], 1)
+        self.assertContains(response, 'Status: Pending')
 
     def test_buyer_cannot_reply_to_an_enquiry(self):
         enquiry = Enquiry.objects.create(

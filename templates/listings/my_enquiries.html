@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+
+{% block title %}My Enquiries | Chuka Marketplace{% endblock %}
+
+{% block content %}
+
+<section class="container" style="padding:40px 15px;">
+
+    <h1>My Enquiries</h1>
+    <p>Track messages you have sent to marketplace sellers.</p>
+
+    <div class="dashboard-section">
+
+        {% for enquiry in enquiries %}
+
+        <div class="enquiry-card">
+
+            <h3>{{ enquiry.listing.title }}</h3>
+
+            <p>
+                <strong>Seller:</strong>
+                {{ enquiry.listing.seller.username }}
+            </p>
+
+            <p>
+                <strong>Your message:</strong>
+                {{ enquiry.message }}
+            </p>
+
+            <p>
+                <strong>Date:</strong>
+                {{ enquiry.created_at|date:"d M Y, H:i" }}
+            </p>
+
+            <p>
+                <strong>Status:</strong>
+                {{ enquiry.get_status_display }}
+            </p>
+
+            {% if enquiry.reply %}
+            <div class="seller-response">
+                <strong>Seller's response:</strong>
+                <p>{{ enquiry.reply }}</p>
+            </div>
+            {% else %}
+            <p><strong>Status:</strong> Waiting for a reply</p>
+            {% endif %}
+
+            <a href="{{ enquiry.listing.get_absolute_url }}">
+                View Listing
+            </a>
+
+        </div>
+
+        {% empty %}
+
+        <div class="favourites-empty">
+            <h3>No enquiries yet</h3>
+            <p>Your conversations with sellers will appear here.</p>
+
+            <a href="{% url 'listing_list' %}" class="btn-primary">
+                Browse Listings
+            </a>
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+</section>
+
+{% endblock %}

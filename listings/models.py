@@ -150,6 +150,10 @@ class Favorite(models.Model):
 
 
 class Enquiry(models.Model):
+    class Status(models.TextChoices):
+        PENDING = 'pending', 'Pending'
+        RESPONDED = 'responded', 'Responded'
+
     listing = models.ForeignKey(
         Listing,
         on_delete=models.CASCADE,
@@ -162,6 +166,11 @@ class Enquiry(models.Model):
     )
     message = models.TextField(max_length=2000)
     reply = models.TextField(max_length=2000, blank=True)
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.PENDING,
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     replied_at = models.DateTimeField(null=True, blank=True)
 

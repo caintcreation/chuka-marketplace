@@ -67,4 +67,15 @@ urlpatterns = [
         views.update_listing_status,
         name='update_listing_status'
     ),
+    path(
+        'enquiries/',
+        views.my_enquiries,
+        name='my_enquiries'
+    ),
+
+    path(
+        '<slug:slug>/enquiries/',
+        views.send_enquiry,
+        name='send_enquiry'
+    ),
 ]

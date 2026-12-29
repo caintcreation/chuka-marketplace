@@ -2,6 +2,8 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from decimal import Decimal, InvalidOperation
+from .models import Category, Listing, ListingImage, Favorite, Enquiry, RecentlyViewedListing
+from .forms import ListingForm, ListingImageForm, EnquiryForm, EnquiryReplyForm
 
 from django.core.paginator import Paginator
 from django.db.models import F, Q
@@ -11,13 +13,6 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
-from .models import Category, Listing, ListingImage, Favorite, Enquiry,RecentlyViewedListing
-from .forms import (
-    EnquiryForm,
-    EnquiryReplyForm,
-    ListingForm,
-    ListingImageForm,
-)
 
 
 ListingImageFormSet = inlineformset_factory(
@@ -263,7 +258,11 @@ def reply_to_enquiry(request, pk):
     if form.is_valid():
         enquiry = form.save(commit=False)
         enquiry.replied_at = timezone.now() if enquiry.reply.strip() else None
-        enquiry.save(update_fields=['reply', 'replied_at'])
+        enquiry.status = (
+            Enquiry.Status.RESPONDED if enquiry.reply.strip()
+            else Enquiry.Status.PENDING
+        )
+        enquiry.save(update_fields=['reply', 'replied_at', 'status'])
         messages.success(request, 'Your reply was saved.')
     else:
         messages.error(request, next(iter(form.errors.values()))[0])
@@ -398,4 +397,62 @@ def my_recently_viewed_listings(request):
 
     return render(request, 'listings/my_recently_viewed.html', {
         'recently_viewed': recently_viewed,
+    })
+
+@login_required
+def send_enquiry(request, slug):
+    if request.user.user_type != 'buyer':
+        messages.error(request, 'Only buyers can send enquiries.')
+        return redirect('home')
+
+    listing = get_object_or_404(
+        Listing,
+        slug=slug,
+        status__in=[
+            Listing.Status.AVAILABLE,
+            Listing.Status.ACTIVE
+        ]
+    )
+
+    if listing.seller_id == request.user.id:
+        messages.error(request, 'You cannot enquire about your own listing.')
+        return redirect('listing_detail', slug=slug)
+
+    if request.method == 'POST':
+        form = EnquiryForm(request.POST)
+        if form.is_valid():
+            enquiry = form.save(commit=False)
+            enquiry.buyer = request.user
+            enquiry.listing = listing
+            enquiry.save()
+            messages.success(
+                request,
+                'Your enquiry has been sent successfully.'
+            )
+            return redirect('my_enquiries')
+    else:
+        form = EnquiryForm()
+
+    return render(request, 'listings/send_enquiry.html', {
+        'form': form,
+        'listing': listing,
+    })
+
+
+@login_required
+def my_enquiries(request):
+
+    if request.user.user_type != 'buyer':
+        messages.error(request, 'This page is for buyers only.')
+        return redirect('home')
+
+    enquiries = Enquiry.objects.filter(
+        buyer=request.user
+    ).select_related(
+        'listing',
+        'listing__seller',
+    )
+
+    return render(request, 'listings/my_enquiries.html', {
+        'enquiries': enquiries,
     })

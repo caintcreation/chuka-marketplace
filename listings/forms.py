@@ -1,5 +1,6 @@
 from django import forms
 from django.core.exceptions import ValidationError
+from .models import Category, Enquiry, Listing, ListingImage
 from PIL import Image
 
 from .models import Category, Enquiry, Listing, ListingImage
@@ -67,6 +68,14 @@ class EnquiryForm(forms.ModelForm):
                 'placeholder': 'Ask the seller about this listing',
             }),
         }
+
+    def clean_message(self):
+        message = self.cleaned_data.get('message', '').strip()
+        if len(message) < 10:
+            raise ValidationError(
+                'Your enquiry message is too short. Please provide more details.'
+            )
+        return message
 
 
 class EnquiryReplyForm(forms.ModelForm):
