@@ -82,6 +82,25 @@
                         <a href="{% url 'send_enquiry' listing.slug %}" class="clear-filters">Open enquiry page</a>
                     </div>
                 </form>
+
+                <div class="listing-report-section">
+
+                    <h3>Something wrong with this listing?</h3>
+
+                    <p>
+                        Help us maintain a safe marketplace by reporting
+                        suspicious or inappropriate listings.
+                    </p>
+
+                    <a href="{% url 'report_listing' listing.slug %}" class="btn-report">
+                        Report This Listing
+                    </a>
+
+                        <a href="{% url 'my_listing_reports' %}" class="clear-filters">
+                            View My Submitted Reports
+                        </a>
+
+                </div>
             </section>
             {% endif %}
 

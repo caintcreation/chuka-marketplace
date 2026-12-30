@@ -2,8 +2,7 @@ from django import forms
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import UploadedFile
 from PIL import Image
-
-from .models import Category, Enquiry, Listing, ListingImage
+from .models import Category, Enquiry, Listing, ListingImage, ListingReport
 
 
 class ListingForm(forms.ModelForm):
@@ -99,3 +98,31 @@ class EnquiryReplyForm(forms.ModelForm):
         if not reply:
             raise ValidationError('Please enter a reply before submitting.')
         return reply
+
+class ListingReportForm(forms.ModelForm):
+
+    class Meta:
+        model = ListingReport
+
+        fields = ['reason', 'description']
+
+        widgets = {
+            'reason': forms.Select(attrs={
+                'class': 'form-select'
+                }),
+
+            'description': forms.Textarea(attrs={
+                'rows': 4,
+                'maxlength': 1000,
+                'placeholder': 'Provide additional details about the issue(optional)',
+                'class': 'form-control',
+            }),
+        }
+
+        labels = {
+            'reason': 'Reason for reporting',
+            'description': 'Additional details (optional)',
+        }
+
+    def clean_description(self):
+       return self.cleaned_data.get('description', '').strip()

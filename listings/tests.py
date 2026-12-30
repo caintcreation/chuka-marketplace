@@ -8,7 +8,14 @@ from django.test.utils import override_settings
 from django.urls import reverse
 
 from accounts.models import User
-from .models import Category, Enquiry, Favorite, Listing, RecentlyViewedListing
+from .models import (
+    Category,
+    Enquiry,
+    Favorite,
+    Listing,
+    ListingReport,
+    RecentlyViewedListing,
+)
 
 
 class ListingTests(TestCase):
@@ -572,3 +579,52 @@ class ListingTests(TestCase):
         )
         self.assertRedirects(remove_response, reverse('my_favourites'))
         self.assertFalse(Favorite.objects.filter(buyer=self.buyer, listing=self.listing).exists())
+
+    def test_buyer_can_report_listing_and_view_report_history(self):
+        self.client.force_login(self.buyer)
+        report_url = reverse(
+            'report_listing',
+            kwargs={'slug': self.listing.slug},
+        )
+
+        get_response = self.client.get(report_url)
+        self.assertEqual(get_response.status_code, 200)
+
+        post_response = self.client.post(report_url, {
+            'reason': 'misleading',
+            'description': 'The listing details appear inaccurate.',
+        })
+        self.assertRedirects(post_response, reverse('my_listing_reports'))
+
+        report = ListingReport.objects.get(
+            buyer=self.buyer,
+            listing=self.listing,
+        )
+        self.assertEqual(report.status, ListingReport.Status.PENDING)
+
+        history_response = self.client.get(reverse('my_listing_reports'))
+        self.assertEqual(history_response.status_code, 200)
+        self.assertContains(history_response, self.listing.title)
+        self.assertContains(history_response, 'Misleading Information')
+
+    def test_buyer_cannot_submit_duplicate_listing_report(self):
+        ListingReport.objects.create(
+            buyer=self.buyer,
+            listing=self.listing,
+            reason='scam',
+        )
+        self.client.force_login(self.buyer)
+
+        response = self.client.post(
+            reverse('report_listing', kwargs={'slug': self.listing.slug}),
+            {
+                'reason': 'other',
+                'description': 'Another report.',
+            },
+        )
+
+        self.assertRedirects(
+            response,
+            reverse('listing_detail', kwargs={'slug': self.listing.slug}),
+        )
+        self.assertEqual(ListingReport.objects.count(), 1)

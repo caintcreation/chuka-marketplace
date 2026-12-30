@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+
+{% block title %}Report Listing | Chuka Marketplace{% endblock %}
+
+{% block content %}
+
+<section class="container report-page">
+
+    <div class="report-card">
+
+        <h1>Report Listing</h1>
+
+        <p>
+            Help us maintain a safe and trustworthy marketplace.
+        </p>
+
+        <div class="report-listing-info">
+
+            <h3>{{ listing.title }}</h3>
+
+            <p>
+                Seller: {{ listing.seller.username }}
+            </p>
+
+            <p>
+                Price: KSh {{ listing.price|floatformat:2 }}
+            </p>
+
+        </div>
+
+        <form method="post">
+
+            {% csrf_token %}
+
+            <div class="form-group">
+
+                <label for="{{ form.reason.id_for_label }}">
+                    Reporting reason
+                </label>
+
+                {{ form.reason }}
+
+                {% if form.reason.errors %}
+                <p class="form-error">
+                    {{ form.reason.errors }}
+                </p>
+                {% endif %}
+
+            </div>
+
+            <div class="form-group">
+
+                <label for="{{ form.description.id_for_label }}">
+                    Additional explanation (optional)
+                </label>
+
+                {{ form.description }}
+
+                {% if form.description.errors %}
+                <p class="form-error">
+                    {{ form.description.errors }}
+                </p>
+                {% endif %}
+
+            </div>
+
+            <div class="report-actions">
+
+                <button type="submit" class="btn-report">
+                    Submit Report
+                </button>
+
+                <a href="{{ listing.get_absolute_url }}" class="btn-secondary">
+                    Cancel
+                </a>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</section>
+
+{% endblock %}

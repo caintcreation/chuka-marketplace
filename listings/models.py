@@ -224,3 +224,78 @@ class RecentlyViewedListing(models.Model):
 
     def __str__(self):
         return f'{self.buyer} recently viewed {self.listing}'
+
+
+class Reason(models.TextChoices):
+    SCAM = 'scam', 'Suspected Scam'
+    MISLEADING = 'misleading', 'Misleading Information'
+    INAPPROPRIATE = 'inappropriate', 'Inappropriate Content'
+    DUPLICATE = 'duplicate', 'Duplicate Listing'
+    WRONG_CATEGORY = 'wrong_category', 'Wrong Category'
+    OTHER = 'other', 'Other'
+
+class ListingReport(models.Model):
+    class Status(models.TextChoices):
+        PENDING = 'pending', 'Pending'
+        UNDER_REVIEW = 'under_review', 'Under Review'
+        RESOLVED = 'resolved', 'Resolved'
+        DISMISSED = 'dismissed', 'Dismissed'
+
+    buyer = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='reports',
+    )
+
+    listing = models.ForeignKey(
+        Listing,
+        on_delete=models.CASCADE,
+        related_name='reports',
+    )
+
+    reason = models.CharField(
+        max_length=30,
+        choices=Reason.choices,
+    )
+
+    description = models.TextField(
+        max_length=1000,
+        blank=True,
+        )
+
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.PENDING,
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    updated_at = models.DateTimeField(auto_now=True)
+
+    reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='reviewed_reports',
+    )
+
+    admin_notes = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ('-created_at',)
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=('buyer', 'listing'),
+                name='unique_buyer_listing_report',
+            ),
+        ]
+
+        indexes = [
+            models.Index(fields=['buyer', 'created_at']),
+        ]
+
+    def __str__(self):
+        return f'Report: {self.listing.title} by {self.buyer.username}'

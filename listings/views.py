@@ -3,7 +3,7 @@ from decimal import Decimal, InvalidOperation
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import F, Q
 from django.forms import inlineformset_factory
 from django.http import Http404
@@ -12,8 +12,22 @@ from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
-from .forms import EnquiryForm, EnquiryReplyForm, ListingForm, ListingImageForm
-from .models import Category, Enquiry, Favorite, Listing, ListingImage, RecentlyViewedListing
+from .forms import (
+    EnquiryForm,
+    EnquiryReplyForm,
+    ListingForm,
+    ListingImageForm,
+    ListingReportForm,
+)
+from .models import (
+    Category,
+    Enquiry,
+    Favorite,
+    Listing,
+    ListingImage,
+    ListingReport,
+    RecentlyViewedListing,
+)
 
 
 ListingImageFormSet = inlineformset_factory(
@@ -275,6 +289,7 @@ def reply_to_enquiry(request, pk):
         messages.error(request, next(iter(form.errors.values()))[0])
     return _safe_redirect(request, 'seller_dashboard')
 
+
 @login_required
 @require_POST
 def update_enquiry_status(request, pk):
@@ -438,7 +453,8 @@ def my_favorites(request):
 @login_required
 def my_recently_viewed_listings(request):
     if request.user.user_type != 'buyer':
-        messages.error(request, 'Only buyers can access recently viewed listings.')
+        messages.error(
+            request, 'Only buyers can access recently viewed listings.')
         return redirect('home')
 
     recently_viewed = RecentlyViewedListing.objects.filter(
@@ -454,6 +470,7 @@ def my_recently_viewed_listings(request):
     return render(request, 'listings/my_recently_viewed.html', {
         'recently_viewed': recently_viewed,
     })
+
 
 @login_required
 def send_enquiry(request, slug):
@@ -512,3 +529,86 @@ def my_enquiries(request):
     return render(request, 'listings/my_enquiries.html', {
         'enquiries': enquiries,
     })
+
+
+@login_required
+def my_listing_reports(request):
+    if request.user.user_type != 'buyer':
+        messages.error(request, 'This page is for buyers only.')
+        return redirect('home')
+
+    reports = ListingReport.objects.filter(
+        buyer=request.user
+    ).select_related(
+        'listing',
+        'listing__seller',
+    )
+
+    return render(request, 'listings/my_listing_reports.html', {
+        'reports': reports,
+        'total_reports': reports.count(),
+        'pending_count': reports.filter(status=ListingReport.Status.PENDING).count(),
+        'under_review_count': reports.filter(status=ListingReport.Status.UNDER_REVIEW).count(),
+        'resolved_count': reports.filter(status=ListingReport.Status.RESOLVED).count(),
+        'dismissed_count': reports.filter(status=ListingReport.Status.DISMISSED).count(),
+    })
+
+
+@login_required
+def report_listing(request, slug):
+
+    if request.user.user_type != 'buyer':
+        messages.error(request, 'Only buyers can report listings.')
+        return redirect('home')
+
+    listing = get_object_or_404(Listing, slug=slug)
+
+    if listing.seller_id == request.user.id:
+        messages.error(request, 'You cannot report your own listing.')
+        return redirect('listing_detail', slug=slug)
+
+    if ListingReport.objects.filter(
+        buyer=request.user,
+        listing=listing,
+    ).exists():
+        messages.warning(request, 'You have already reported this listing.')
+        return redirect('listing_detail', slug=slug)
+
+    if request.method == 'POST':
+        form = ListingReportForm(request.POST)
+
+        if form.is_valid():
+            try:
+                with transaction.atomic():
+                    ListingReport.objects.create(
+                        buyer=request.user,
+                        listing=listing,
+                        reason=form.cleaned_data['reason'],
+                        description=form.cleaned_data['description'],
+                    )
+
+                messages.success(
+                    request,
+                    'Your report has been submitted successfully.'
+                )
+
+                return redirect('my_listing_reports')
+
+            except IntegrityError:
+                messages.warning(
+                    request,
+                    'You have already reported this listing.'
+                )
+                return redirect('listing_detail', slug=slug)
+
+    else:
+        form = ListingReportForm()
+
+    return render(
+        request,
+        'listings/report_listing.html',
+        {
+            'listing': listing,
+            'form': form,
+        },
+    )

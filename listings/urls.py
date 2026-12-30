@@ -14,11 +14,35 @@ urlpatterns = [
         name='my_recently_viewed_listings',
     ),
 
-    path('favourites/', views.my_favorites, name='my_favourites'),
+    path(
+        'favourites/',
+        views.my_favorites,
+        name='my_favourites',
+    ),
 
-    path('favorites/', views.my_favorites, name='my_favorites'),
+    path(
+        'favorites/',
+        views.my_favorites,
+        name='my_favorites',
+    ),
 
-    path('enquiries/', views.my_enquiries, name='my_enquiries'),
+    path(
+        'my-reports/',
+        views.my_listing_reports,
+        name='my_listing_reports',
+    ),
+
+    path(
+        'enquiries/',
+        views.my_enquiries,
+        name='my_enquiries',
+    ),
+
+    path(
+        'enquiries/<int:pk>/status/',
+        views.update_enquiry_status,
+        name='update_enquiry_status',
+    ),
 
     path(
         'enquiries/<int:pk>/reply/',
@@ -27,9 +51,15 @@ urlpatterns = [
     ),
 
     path(
-        'enquiries/<int:pk>/status/',
-        views.update_enquiry_status,
-        name='update_enquiry_status',
+        '<slug:slug>/enquiries/',
+        views.send_enquiry,
+        name='send_enquiry',
+    ),
+
+    path(
+        '<slug:slug>/report/',
+        views.report_listing,
+        name='report_listing',
     ),
 
     path(
@@ -45,9 +75,9 @@ urlpatterns = [
     ),
 
     path(
-        '<slug:slug>/enquiries/',
-        views.send_enquiry,
-        name='send_enquiry',
+        '<slug:slug>/',
+        views.listing_detail,
+        name='listing_detail',
     ),
 
     path(
@@ -66,11 +96,5 @@ urlpatterns = [
         '<slug:slug>/status/',
         views.update_listing_status,
         name='update_listing_status',
-    ),
-
-    path(
-        '<slug:slug>/',
-        views.listing_detail,
-        name='listing_detail',
     ),
 ]

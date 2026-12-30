@@ -1,0 +1,124 @@
+{% extends 'base.html' %}
+
+{% block title %}My Reports | Chuka Marketplace{% endblock %}
+
+{% block content %}
+
+<section class="container report-history-page">
+
+    <div class="page-heading">
+
+        <h1>My Listing Reports</h1>
+
+        <p>Track the reports you have submitted.</p>
+
+    </div>
+
+    <div class="report-statistics">
+
+        <div class="report-stat-card">
+            <span>Total Reports</span>
+            <h2>{{ total_reports }}</h2>
+        </div>
+
+        <div class="report-stat-card">
+            <span>Pending</span>
+            <h2>{{ pending_count }}</h2>
+        </div>
+
+        <div class="report-stat-card">
+            <span>Under Review</span>
+            <h2>{{ under_review_count }}</h2>
+        </div>
+
+        <div class="report-stat-card">
+            <span>Resolved</span>
+            <h2>{{ resolved_count }}</h2>
+        </div>
+
+        <div class="report-stat-card">
+            <span>Dismissed</span>
+            <h2>{{ dismissed_count }}</h2>
+        </div>
+
+    </div>
+
+    <div class="report-history-list">
+
+        {% for report in reports %}
+
+        <article class="report-history-card">
+
+            <h3>{{ report.listing.title }}</h3>
+
+            <p>
+                <strong>Reason:</strong>
+                {{ report.get_reason_display }}
+            </p>
+
+            <p>
+                <strong>Explanation:</strong>
+
+                {% if report.description %}
+                {{ report.description|linebreaksbr }}
+                {% else %}
+                No additional explanation provided.
+                {% endif %}
+
+            </p>
+
+            <p>
+                <strong>Date submitted:</strong>
+                {{ report.created_at|date:"d M Y, H:i" }}
+            </p>
+
+            <p>
+                <strong>Status:</strong>
+
+                <span class="report-status report-{{ report.status }}">
+                    {{ report.get_status_display }}
+                </span>
+
+            </p>
+
+            {% if report.status == 'resolved' or report.status == 'dismissed' %}
+
+            {% if report.admin_notes %}
+            <div class="report-admin-notes">
+                <strong>Administrator feedback:</strong>
+                <p>{{ report.admin_notes|linebreaksbr }}</p>
+            </div>
+            {% endif %}
+
+            {% endif %}
+
+            <a href="{{ report.listing.get_absolute_url }}">
+                View Listing
+            </a>
+
+        </article>
+
+        {% empty %}
+
+        <div class="report-empty-state">
+
+            <h3>You have not submitted any reports.</h3>
+
+            <p>
+                Reports you submit about marketplace listings
+                will appear here.
+            </p>
+
+            <a href="{% url 'listing_list' %}" class="btn-primary">
+                Browse Listings
+            </a>
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+</section>
+
+{% endblock %}

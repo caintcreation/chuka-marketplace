@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Category, Enquiry, Favorite, Listing, ListingImage
+from .models import Category, Enquiry, Favorite, Listing, ListingImage, ListingReport
 
 
 class ListingImageInline(admin.TabularInline):
@@ -40,6 +40,7 @@ class ListingAdmin(admin.ModelAdmin):
 
     inlines = [ListingImageInline]
 
+
 @admin.register(Favorite)
 class FavoriteAdmin(admin.ModelAdmin):
     list_display = ('buyer', 'listing', 'created_at')
@@ -57,3 +58,47 @@ class EnquiryAdmin(admin.ModelAdmin):
         'message',
     )
     readonly_fields = ('created_at',)
+
+
+@admin.register(ListingReport)
+class ListingReportAdmin(admin.ModelAdmin):
+
+    list_display = (
+        'listing',
+        'buyer',
+        'reason',
+        'status',
+        'created_at',
+        'reviewed_by',
+    )
+
+    list_filter = (
+        'status',
+        'reason',
+        'created_at',
+    )
+
+    search_fields = (
+        'listing__title',
+        'buyer__username',
+        'buyer__email',
+        'description',
+    )
+
+    readonly_fields = (
+        'buyer',
+        'listing',
+        'reason',
+        'description',
+        'created_at',
+        'updated_at',
+    )
+
+    list_per_page = 25
+
+    def save_model(self, request, obj, form, change):
+
+        if change:
+            obj.reviewed_by = request.user
+
+        super().save_model(request, obj, form, change)
