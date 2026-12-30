@@ -12,4 +12,9 @@ urlpatterns = [
         views.buyer_dashboard,
         name='buyer_dashboard',
     ),
+    path(
+        'seller/enquiries/',
+        views.seller_enquiries,
+        name='seller_enquiries',
+    ),
 ]

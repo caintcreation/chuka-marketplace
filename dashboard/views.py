@@ -1,5 +1,5 @@
 from django.contrib.auth.decorators import login_required
-from django.db.models import Sum
+from django.db.models import Count, Q, Sum
 from django.shortcuts import redirect, render
 
 from listings.models import Enquiry, Favorite, Listing, RecentlyViewedListing
@@ -128,4 +128,50 @@ def buyer_dashboard(request):
         request,
         'dashboard/buyer_dashboard.html',
         context
+    )
+
+
+@login_required
+def seller_enquiries(request):
+    if request.user.user_type != 'seller':
+        return redirect('home')
+
+    seller_enquiries = Enquiry.objects.filter(
+        listing__seller=request.user
+    )
+    selected_status = request.GET.get('status', '').strip()
+    valid_statuses = set(Enquiry.Status.values)
+
+    if selected_status and selected_status not in valid_statuses:
+        return redirect('seller_enquiries')
+
+    enquiries = seller_enquiries.select_related(
+        'buyer',
+        'listing',
+        'listing__category',
+    ).order_by('-created_at')
+    if selected_status:
+        enquiries = enquiries.filter(status=selected_status)
+
+    status_counts = seller_enquiries.aggregate(
+        total=Count('pk'),
+        pending=Count('pk', filter=Q(status=Enquiry.Status.PENDING)),
+        responded=Count('pk', filter=Q(status=Enquiry.Status.RESPONDED)),
+        closed=Count('pk', filter=Q(status=Enquiry.Status.CLOSED)),
+    )
+
+    context = {
+        'enquiries': enquiries,
+        'selected_status': selected_status,
+        'status_choices': Enquiry.Status.choices,
+        'total_enquiries': status_counts['total'],
+        'pending_count': status_counts['pending'],
+        'responded_count': status_counts['responded'],
+        'closed_count': status_counts['closed'],
+    }
+
+    return render(
+        request,
+        'dashboard/seller_enquiries.html',
+        context,
     )

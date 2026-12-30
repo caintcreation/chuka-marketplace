@@ -72,7 +72,7 @@
         {% for listing in listings %}
         <article class="product-card">
             <a href="{{ listing.get_absolute_url }}">
-                {% with first_image=listing.images.all|first %}
+                {% with first_image=listing.primary_image %}
                 {% if first_image %}
                 <img src="{{ first_image.image.url }}" alt="{{ first_image.alt_text|default:listing.title }}">
                 {% else %}

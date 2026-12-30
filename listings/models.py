@@ -87,7 +87,7 @@ class Listing(models.Model):
 
     def save(self, *args, **kwargs):
         if not self.slug:
-            base_slug = slugify(self.title)
+            base_slug = slugify(self.title) or 'listing'
             slug = base_slug
             suffix = 1
             while Listing.objects.filter(slug=slug).exclude(pk=self.pk).exists():
@@ -95,6 +95,21 @@ class Listing(models.Model):
                 slug = f'{base_slug}-{suffix}'
             self.slug = slug
         super().save(*args, **kwargs)
+
+    @property
+    def is_public(self):
+        return self.status in (self.Status.AVAILABLE, self.Status.ACTIVE)
+
+    @property
+    def ordered_images(self):
+        images = list(self.images.all())
+        images.sort(key=lambda image: (not image.is_primary, image.created_at, image.pk))
+        return images
+
+    @property
+    def primary_image(self):
+        images = self.ordered_images
+        return images[0] if images else None
 
     def get_absolute_url(self):
         return reverse('listing_detail', kwargs={'slug': self.slug})
@@ -153,6 +168,7 @@ class Enquiry(models.Model):
     class Status(models.TextChoices):
         PENDING = 'pending', 'Pending'
         RESPONDED = 'responded', 'Responded'
+        CLOSED = 'closed', 'Closed'
 
     listing = models.ForeignKey(
         Listing,

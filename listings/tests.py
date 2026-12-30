@@ -461,3 +461,114 @@ class ListingTests(TestCase):
         self.assertRedirects(response, reverse('home'))
         enquiry.refresh_from_db()
         self.assertEqual(enquiry.reply, '')
+
+    def test_product_listing_preserves_selected_condition_and_service_is_not_applicable(self):
+        self.client.force_login(self.seller)
+        base_payload = {
+            'category': str(self.category.pk),
+            'description': 'Detailed listing description.',
+            'price': '3000.00',
+            'location': 'Chuka',
+            'contact_phone': '0712345678',
+            'images-TOTAL_FORMS': '0',
+            'images-INITIAL_FORMS': '0',
+            'images-MIN_NUM_FORMS': '0',
+            'images-MAX_NUM_FORMS': '6',
+        }
+
+        self.client.post(reverse('listing_create'), {
+            **base_payload,
+            'title': 'Brand New Phone',
+            'listing_type': Listing.ListingType.PRODUCT,
+            'condition': Listing.Condition.NEW,
+        })
+        product = Listing.objects.get(title='Brand New Phone')
+        self.assertEqual(product.condition, Listing.Condition.NEW)
+
+        self.client.post(reverse('listing_create'), {
+            **base_payload,
+            'title': 'Laptop Repair Service',
+            'listing_type': Listing.ListingType.SERVICE,
+            'condition': Listing.Condition.NEW,
+        })
+        service = Listing.objects.get(title='Laptop Repair Service')
+        self.assertEqual(service.condition, Listing.Condition.NOT_APPLICABLE)
+
+    def test_primary_listing_image_is_selected_first(self):
+        self.client.force_login(self.seller)
+
+        def image_file(name):
+            image_data = BytesIO()
+            Image.new('RGB', (1, 1), color='blue').save(image_data, format='PNG')
+            return SimpleUploadedFile(name, image_data.getvalue(), content_type='image/png')
+
+        with tempfile.TemporaryDirectory() as media_root:
+            with override_settings(MEDIA_ROOT=media_root):
+                response = self.client.post(reverse('listing_create'), {
+                    'title': 'Primary Photo Item',
+                    'category': str(self.category.pk),
+                    'listing_type': Listing.ListingType.PRODUCT,
+                    'description': 'Testing primary image ordering.',
+                    'condition': Listing.Condition.USED,
+                    'price': '2000.00',
+                    'location': 'Chuka',
+                    'contact_phone': '0712345678',
+                    'images-TOTAL_FORMS': '2',
+                    'images-INITIAL_FORMS': '0',
+                    'images-MIN_NUM_FORMS': '0',
+                    'images-MAX_NUM_FORMS': '6',
+                    'images-0-image': image_file('first-photo.png'),
+                    'images-1-image': image_file('second-primary.png'),
+                    'images-1-is_primary': 'on',
+                })
+                self.assertEqual(response.status_code, 302)
+                listing = Listing.objects.get(title='Primary Photo Item')
+                self.assertIn('second-primary', listing.primary_image.image.name)
+
+    def test_buyer_can_send_enquiry_via_dedicated_page_and_view_my_enquiries(self):
+        self.client.force_login(self.buyer)
+        send_url = reverse('send_enquiry', kwargs={'slug': self.listing.slug})
+
+        get_response = self.client.get(send_url)
+        self.assertEqual(get_response.status_code, 200)
+        self.assertContains(get_response, self.listing.title)
+
+        post_response = self.client.post(send_url, {
+            'message': 'Please share the pickup location details.',
+        })
+        self.assertRedirects(post_response, reverse('my_enquiries'))
+
+        enquiries_response = self.client.get(reverse('my_enquiries'))
+        self.assertEqual(enquiries_response.status_code, 200)
+        self.assertContains(enquiries_response, 'Please share the pickup location details.')
+        self.assertContains(enquiries_response, 'Waiting for a reply from the seller.')
+
+    def test_role_guards_on_my_listings_and_navbar_links(self):
+        self.client.force_login(self.buyer)
+        self.assertRedirects(self.client.get(reverse('my_listings')), reverse('home'))
+        buyer_home = self.client.get(reverse('home'))
+        self.assertContains(buyer_home, reverse('my_enquiries'))
+        self.assertNotContains(buyer_home, reverse('seller_enquiries'))
+
+        self.client.force_login(self.seller)
+        self.assertRedirects(self.client.get(reverse('my_enquiries')), reverse('home'))
+        seller_home = self.client.get(reverse('home'))
+        self.assertContains(seller_home, reverse('seller_enquiries'))
+        self.assertNotContains(seller_home, reverse('my_enquiries'))
+
+    def test_removing_favorite_from_favourites_page_redirects_back_even_when_sold(self):
+        Favorite.objects.create(buyer=self.buyer, listing=self.listing)
+        self.listing.status = Listing.Status.SOLD
+        self.listing.save(update_fields=['status'])
+
+        self.client.force_login(self.buyer)
+        favourites_page = self.client.get(reverse('my_favourites'))
+        self.assertEqual(favourites_page.status_code, 200)
+        self.assertContains(favourites_page, 'class="favourite-placeholder"')
+
+        remove_response = self.client.post(
+            reverse('toggle_favorite', kwargs={'slug': self.listing.slug}),
+            {'next': reverse('my_favourites')},
+        )
+        self.assertRedirects(remove_response, reverse('my_favourites'))
+        self.assertFalse(Favorite.objects.filter(buyer=self.buyer, listing=self.listing).exists())

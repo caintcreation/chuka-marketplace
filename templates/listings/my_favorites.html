@@ -24,38 +24,59 @@
 
         <article class="favourite-card">
 
+            {% if favorite.listing.is_public %}
             <a href="{{ favorite.listing.get_absolute_url }}">
-
-                {% with favorite.listing.images.all|first as photo %}
-
+                {% with favorite.listing.primary_image as photo %}
                 {% if photo %}
                 <img src="{{ photo.image.url }}" alt="{{ photo.alt_text|default:favorite.listing.title }}" class="favourite-image">
                 {% else %}
-                <div class="favorite-placeholder">
+                <div class="favourite-placeholder">
                     No Image Available
                 </div>
                 {% endif %}
-
                 {% endwith %}
-
             </a>
+            {% else %}
+            {% with favorite.listing.primary_image as photo %}
+            {% if photo %}
+            <img src="{{ photo.image.url }}" alt="{{ photo.alt_text|default:favorite.listing.title }}" class="favourite-image">
+            {% else %}
+            <div class="favourite-placeholder">
+                No Image Available
+            </div>
+            {% endif %}
+            {% endwith %}
+            {% endif %}
 
             <div class="favourite-content">
 
                 <span>{{ favorite.listing.category.name }}</span>
 
                 <h3>
+                    {% if favorite.listing.is_public %}
                     <a href="{{ favorite.listing.get_absolute_url }}">
                         {{ favorite.listing.title }}
                     </a>
+                    {% else %}
+                    {{ favorite.listing.title }}
+                    {% endif %}
                 </h3>
 
                 <h2>KSh {{ favorite.listing.price|floatformat:2 }}</h2>
 
                 <p>{{ favorite.listing.location }}</p>
 
+                {% if not favorite.listing.is_public %}
+                <p>
+                    <span class="status-label status-{{ favorite.listing.status }}">
+                        {{ favorite.listing.get_status_display }}
+                    </span>
+                </p>
+                {% endif %}
+
                 <form method="POST" action="{% url 'toggle_favorite' favorite.listing.slug %}">
                     {% csrf_token %}
+                    <input type="hidden" name="next" value="{% url 'my_favourites' %}">
                     <button type="submit" class="remove-favourite">
                         Remove from Favourites
                     </button>

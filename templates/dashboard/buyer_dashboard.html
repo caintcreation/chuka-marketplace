@@ -126,7 +126,7 @@
                             <td>
                                 <div class="dashboard-listing-name">
 
-                                    {% with listing.images.all|first as photo %}
+                                    {% with listing.primary_image as photo %}
 
                                     {% if photo %}
                                     <img src="{{ photo.image.url }}" alt="{{ photo.alt_text|default:listing.title }}">
@@ -182,16 +182,17 @@
                     <h2>Recently Viewed</h2>
                     <p>Listings you have explored recently.</p>
                 </div>
-                <a href="{% url 'listing_list' %}">
-                    Browse More
+                <a href="{% url 'my_recently_viewed_listings' %}">
+                    View All
                 </a>
             </div>
 
             <div class="favourites-grid">
                 {% for item in recently_viewed %}
                 <article class="favourite-card">
+                    {% if item.listing.is_public %}
                     <a href="{{ item.listing.get_absolute_url }}">
-                        {% with item.listing.images.all|first as photo %}
+                        {% with item.listing.primary_image as photo %}
                         {% if photo %}
                         <img src="{{ photo.image.url }}" alt="{{ photo.alt_text|default:item.listing.title }}" class="favourite-image">
                         {% else %}
@@ -201,12 +202,27 @@
                         {% endif %}
                         {% endwith %}
                     </a>
+                    {% else %}
+                    {% with item.listing.primary_image as photo %}
+                    {% if photo %}
+                    <img src="{{ photo.image.url }}" alt="{{ photo.alt_text|default:item.listing.title }}" class="favourite-image">
+                    {% else %}
+                    <div class="favourite-placeholder">
+                        No Image Available
+                    </div>
+                    {% endif %}
+                    {% endwith %}
+                    {% endif %}
 
                     <div class="favourite-content">
                         <h3>
+                            {% if item.listing.is_public %}
                             <a href="{{ item.listing.get_absolute_url }}">
                                 {{ item.listing.title }}
                             </a>
+                            {% else %}
+                            {{ item.listing.title }}
+                            {% endif %}
                         </h3>
                         <h2>KSh {{ item.listing.price|floatformat:2 }}</h2>
                         <p>{{ item.listing.location }}</p>
@@ -231,6 +247,9 @@
                     <h2>Saved Listings</h2>
                     <p>Listings you want to come back to.</p>
                 </div>
+                <a href="{% url 'my_favourites' %}">
+                    View All
+                </a>
             </div>
 
             <div class="dashboard-table-wrapper">
@@ -254,7 +273,11 @@
                                 {% endif %}
                             </td>
                             <td>KSh {{ favorite.listing.price|floatformat:2 }}</td>
-                            <td>{{ favorite.listing.get_status_display }}</td>
+                            <td>
+                                <span class="status-label status-{{ favorite.listing.status }}">
+                                    {{ favorite.listing.get_status_display }}
+                                </span>
+                            </td>
                             <td>
                                 <form method="post" action="{% url 'toggle_favorite' favorite.listing.slug %}">
                                     {% csrf_token %}
@@ -282,6 +305,9 @@
                     <h2>My Enquiries</h2>
                     <p>Messages you have sent to sellers.</p>
                 </div>
+                <a href="{% url 'my_enquiries' %}">
+                    View All
+                </a>
             </div>
 
             {% for enquiry in recent_enquiries %}

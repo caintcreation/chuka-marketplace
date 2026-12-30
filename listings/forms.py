@@ -1,6 +1,6 @@
 from django import forms
 from django.core.exceptions import ValidationError
-from .models import Category, Enquiry, Listing, ListingImage
+from django.core.files.uploadedfile import UploadedFile
 from PIL import Image
 
 from .models import Category, Enquiry, Listing, ListingImage
@@ -36,7 +36,7 @@ class ListingForm(forms.ModelForm):
 
     def clean(self):
         cleaned_data = super().clean()
-        if cleaned_data.get('listing_type') == Listing.ListingType.PRODUCT:
+        if cleaned_data.get('listing_type') != Listing.ListingType.PRODUCT:
             cleaned_data['condition'] = Listing.Condition.NOT_APPLICABLE
         return cleaned_data
 
@@ -48,13 +48,16 @@ class ListingImageForm(forms.ModelForm):
 
     def clean_image(self):
         image = self.cleaned_data.get('image')
-        if image:
+        if isinstance(image, UploadedFile):
             if image.size > 5 * 1024 * 1024:
                 raise ValidationError('Image size must not exceed 5MB.')
             try:
-                Image.open(image).verify()
+                with Image.open(image) as img:
+                    img.verify()
             except Exception as exc:
                 raise ValidationError('Upload a valid image file.') from exc
+            finally:
+                image.seek(0)
         return image
 
 
@@ -90,3 +93,9 @@ class EnquiryReplyForm(forms.ModelForm):
     class Meta:
         model = Enquiry
         fields = ['reply']
+
+    def clean_reply(self):
+        reply = self.cleaned_data.get('reply', '').strip()
+        if not reply:
+            raise ValidationError('Please enter a reply before submitting.')
+        return reply

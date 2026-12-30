@@ -352,6 +352,11 @@ footer {
     margin-bottom: 10px;
 }
 
+.message-error {
+    background: #fff0f0;
+    color: #a32121;
+}
+
 /* Marketplace listing pages */
 
 .product-grid {
@@ -513,12 +518,15 @@ footer {
 }
 
 .btn-secondary {
+    display: inline-block;
     padding: 10px 15px;
     border: 1px solid #16834a;
     border-radius: 5px;
     color: #16834a;
     background: white;
     cursor: pointer;
+    text-decoration: none;
+    font-size: 14px;
 }
 
 .detail-interaction {
@@ -1016,15 +1024,6 @@ footer {
     color: #777;
 }
 
-.dashboard-enquiry {
-    padding: 18px 0;
-    border-bottom: 1px solid #eee;
-}
-
-.dashboard-enquiry:last-child {
-    border-bottom: 0;
-}
-
 .dashboard-enquiry-heading {
     display: flex;
     justify-content: space-between;
@@ -1047,14 +1046,6 @@ footer {
 
 .dashboard-enquiry-reply p {
     margin-top: 5px;
-}
-
-.dashboard-enquiry-reply-form {
-    margin-top: 14px;
-}
-
-.dashboard-enquiry-reply-form button {
-    margin-top: 10px;
 }
 
 .account-information {
@@ -1228,5 +1219,125 @@ footer {
 @media (max-width: 600px) {
     .favourites-grid {
         grid-template-columns: 1fr;
+    }
+}
+
+/* Seller Enquiry Management */
+
+.enquiry-filter-form,
+.enquiry-status-form {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 20px 0;
+}
+
+.enquiry-filter-form label,
+.enquiry-status-form label {
+    font-weight: 600;
+}
+
+.enquiry-filter-form select,
+.enquiry-status-form select {
+    min-width: 160px;
+    padding: 10px 12px;
+    border: 1px solid #d5d5d5;
+    border-radius: 6px;
+    background: #fff;
+}
+
+.enquiry-filter-form button,
+.enquiry-status-form button {
+    cursor: pointer;
+}
+
+.dashboard-enquiry {
+    margin-bottom: 22px;
+    padding: 22px;
+    border: 1px solid #e5e5e5;
+    border-radius: 8px;
+    background: #fff;
+}
+
+.dashboard-enquiry>p {
+    margin: 12px 0;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+.dashboard-enquiry-reply-form {
+    margin-top: 20px;
+}
+
+.dashboard-enquiry-reply-form button {
+    margin-top: 10px;
+}
+
+.dashboard-enquiry-reply-form textarea,
+.form-group textarea {
+    width: 100%;
+    min-height: 100px;
+    padding: 12px;
+    margin: 10px 0;
+    border: 1px solid #d5d5d5;
+    border-radius: 6px;
+    resize: vertical;
+    font: inherit;
+}
+
+.form-group {
+    margin: 18px 0;
+}
+
+.form-group label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 6px;
+}
+
+.form-error {
+    color: #a32121;
+    font-size: 13px;
+    margin-top: 4px;
+}
+
+.enquiry-status-form {
+    padding-top: 15px;
+    border-top: 1px solid #e5e5e5;
+}
+
+.status-pending {
+    background: #fff3cd;
+    color: #856404;
+}
+
+.status-responded {
+    background: #d4edda;
+    color: #155724;
+}
+
+.status-closed {
+    background: #e2e3e5;
+    color: #383d41;
+}
+
+@media (max-width: 600px) {
+
+    .enquiry-filter-form,
+    .enquiry-status-form {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .enquiry-filter-form select,
+    .enquiry-status-form select,
+    .enquiry-filter-form button,
+    .enquiry-status-form button {
+        width: 100%;
+    }
+
+    .dashboard-enquiry {
+        padding: 15px;
     }
 }

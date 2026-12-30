@@ -30,13 +30,15 @@
                 {% endfor %}
             </div>
 
-            <button type="submit" class="btn-primary">
-                Send Enquiry
-            </button>
+            <div class="filter-actions">
+                <button type="submit" class="btn-primary">
+                    Send Enquiry
+                </button>
 
-            <a href="{{ listing.get_absolute_url }}">
-                Cancel
-            </a>
+                <a href="{{ listing.get_absolute_url }}" class="btn-secondary">
+                    Cancel
+                </a>
+            </div>
 
         </form>
 

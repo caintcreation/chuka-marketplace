@@ -1,0 +1,274 @@
+{% extends 'base.html' %}
+
+{% block title %}Buyer Enquiries | Chuka Marketplace{% endblock %}
+
+{% block content %}
+
+<section class="dashboard-wrapper">
+
+    <aside class="dashboard-sidebar">
+
+        <div class="dashboard-brand">
+            <h2>Seller Centre</h2>
+            <p>Manage your marketplace</p>
+        </div>
+
+        <nav class="dashboard-nav">
+
+            <a href="{% url 'seller_dashboard' %}">
+                Overview
+            </a>
+
+            <a href="{% url 'my_listings' %}">
+                My Listings
+            </a>
+
+            <a href="{% url 'seller_enquiries' %}" class="active">
+                Buyer Enquiries
+            </a>
+
+            <a href="{% url 'listing_create' %}">
+                Create Listing
+            </a>
+
+            <a href="{% url 'profile' %}">
+                My Profile
+            </a>
+
+            <a href="{% url 'home' %}">
+                View Marketplace
+            </a>
+
+        </nav>
+
+        <div class="dashboard-sidebar-bottom">
+            <p>Chuka Marketplace</p>
+            <small>Seller Account</small>
+        </div>
+
+    </aside>
+
+    <div class="dashboard-main">
+
+        <div class="dashboard-topbar">
+
+            <div>
+                <h1>Buyer Enquiries</h1>
+                <p>Manage questions and messages from interested buyers.</p>
+            </div>
+
+            <a href="{% url 'seller_dashboard' %}" class="btn-primary">
+                Back to Dashboard
+            </a>
+
+        </div>
+
+        <div class="dashboard-stats">
+
+            <div class="stat-card">
+                <span>Total Enquiries</span>
+                <h2>{{ total_enquiries }}</h2>
+            </div>
+
+            <div class="stat-card">
+                <span>Pending</span>
+                <h2>{{ pending_count }}</h2>
+            </div>
+
+            <div class="stat-card">
+                <span>Responded</span>
+                <h2>{{ responded_count }}</h2>
+            </div>
+
+            <div class="stat-card">
+                <span>Closed</span>
+                <h2>{{ closed_count }}</h2>
+            </div>
+
+        </div>
+
+        <div class="dashboard-section">
+
+            <div class="dashboard-section-heading">
+                <div>
+                    <h2>Received Messages</h2>
+                    <p>All enquiries sent to your listings.</p>
+                </div>
+            </div>
+
+            <form method="get" class="enquiry-filter-form">
+
+                <label for="status">Filter by status</label>
+
+                <select name="status" id="status">
+
+                    <option value="">All enquiries</option>
+
+                    {% for value, label in status_choices %}
+                    <option value="{{ value }}"
+                        {% if selected_status == value %}selected{% endif %}>
+                        {{ label }}
+                    </option>
+                    {% endfor %}
+
+                </select>
+
+                <button type="submit" class="btn-primary">
+                    Apply Filter
+                </button>
+
+                <a href="{% url 'seller_enquiries' %}" class="btn-secondary">
+                    Clear
+                </a>
+
+            </form>
+
+            {% for enquiry in enquiries %}
+
+            <article class="dashboard-enquiry">
+
+                <div class="dashboard-enquiry-heading">
+
+                    <strong>{{ enquiry.listing.title }}</strong>
+
+                    <span>
+                        Received {{ enquiry.created_at|date:"d M Y, H:i" }}
+                    </span>
+
+                </div>
+
+                <p>
+                    <strong>Buyer:</strong>
+                    {{ enquiry.buyer.username }}
+                </p>
+
+                <p>
+                    <strong>Email:</strong>
+                    {{ enquiry.buyer.email }}
+                </p>
+
+                <p>
+                    <strong>Listing price:</strong>
+                    KSh {{ enquiry.listing.price|floatformat:2 }}
+                </p>
+
+                <p>
+                    <strong>Original message:</strong>
+                </p>
+
+                <p>{{ enquiry.message|linebreaksbr }}</p>
+
+                <p>
+                    <strong>Status:</strong>
+
+                    <span class="status-label status-{{ enquiry.status }}">
+                        {{ enquiry.get_status_display }}
+                    </span>
+
+                </p>
+
+                <form method="post"
+                    action="{% url 'reply_to_enquiry' enquiry.pk %}"
+                    class="dashboard-enquiry-reply-form">
+
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+
+                    <label for="reply-{{ enquiry.pk }}">
+                        Your response to the buyer
+                    </label>
+
+                    <textarea
+                        id="reply-{{ enquiry.pk }}"
+                        name="reply"
+                        rows="4"
+                        maxlength="2000"
+                        required
+                    >{{ enquiry.reply }}</textarea>
+
+                    <button type="submit" class="btn-primary">
+                        {% if enquiry.reply %}
+                            Update Response
+                        {% else %}
+                            Send Response
+                        {% endif %}
+                    </button>
+
+                </form>
+
+                {% if enquiry.replied_at %}
+
+                <p>
+                    <strong>Last response:</strong>
+                    {{ enquiry.replied_at|date:"d M Y, H:i" }}
+                </p>
+
+                {% endif %}
+
+                <form method="post"
+                    action="{% url 'update_enquiry_status' enquiry.pk %}"
+                    class="enquiry-status-form">
+
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+
+                    <label for="status-{{ enquiry.pk }}">
+                        Update enquiry status
+                    </label>
+
+                    <select
+                        name="status"
+                        id="status-{{ enquiry.pk }}"
+                    >
+
+                        {% for value, label in status_choices %}
+
+                        <option value="{{ value }}"
+                            {% if enquiry.status == value %}selected{% endif %}>
+                            {{ label }}
+                        </option>
+
+                        {% endfor %}
+
+                    </select>
+
+                    <button type="submit" class="btn-secondary">
+                        Update Status
+                    </button>
+
+                </form>
+
+                <p>
+                    <a href="{{ enquiry.listing.get_absolute_url }}">
+                        View Associated Listing
+                    </a>
+                </p>
+
+            </article>
+
+            {% empty %}
+
+            <div class="favourites-empty">
+
+                <h3>No enquiries found</h3>
+
+                <p>
+                    Buyer enquiries will appear here when someone contacts you
+                    about your listings.
+                </p>
+
+                <a href="{% url 'seller_dashboard' %}" class="btn-primary">
+                    Return to Dashboard
+                </a>
+
+            </div>
+
+            {% endfor %}
+
+        </div>
+
+    </div>
+
+</section>
+
+{% endblock %}

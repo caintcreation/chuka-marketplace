@@ -4,6 +4,7 @@ from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import AuthenticationForm
 from django.db import IntegrityError, transaction
+from django.utils.http import url_has_allowed_host_and_scheme
 
 from .forms import (
     RegistrationForm,
@@ -71,6 +72,17 @@ def login_view(request):
 
             user = form.get_user()
             login(request, user)
+
+            next_url = (
+                request.POST.get('next')
+                or request.GET.get('next', '')
+            ).strip()
+            if next_url and url_has_allowed_host_and_scheme(
+                next_url,
+                allowed_hosts={request.get_host()},
+                require_https=request.is_secure(),
+            ):
+                return redirect(next_url)
 
             return redirect('home')
 

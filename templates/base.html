@@ -44,6 +44,10 @@
                     My Listings
                 </a>
 
+                <a href="{% url 'seller_enquiries' %}" class="login-link">
+                    Buyer Enquiries
+                </a>
+
                 {% elif user.user_type == 'buyer' %}
 
                 <a href="{% url 'buyer_dashboard' %}" class="login-link">
@@ -52,6 +56,10 @@
 
                 <a href="{% url 'my_favourites' %}" class="login-link">
                     My Favourites
+                </a>
+
+                <a href="{% url 'my_enquiries' %}" class="login-link">
+                    My Enquiries
                 </a>
 
                 {% endif %}
@@ -66,10 +74,6 @@
                         Logout
                     </button>
                 </form>
-
-                <a href="{% url 'my_enquiries' %}" class="login-link">
-                    My Enquiries
-                </a>
 
                 {% else %}
 
@@ -93,7 +97,7 @@
         {% if messages %}
         <div class="container messages">
             {% for message in messages %}
-            <div class="message">
+            <div class="message{% if message.tags %} message-{{ message.tags }}{% endif %}">
                 {{ message }}
             </div>
             {% endfor %}

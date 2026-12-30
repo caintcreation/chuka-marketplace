@@ -11,19 +11,25 @@ urlpatterns = [
     path(
         'recently-viewed/',
         views.my_recently_viewed_listings,
-        name='my_recently_viewed_listings'
+        name='my_recently_viewed_listings',
+    ),
+
+    path('favourites/', views.my_favorites, name='my_favourites'),
+
+    path('favorites/', views.my_favorites, name='my_favorites'),
+
+    path('enquiries/', views.my_enquiries, name='my_enquiries'),
+
+    path(
+        'enquiries/<int:pk>/reply/',
+        views.reply_to_enquiry,
+        name='reply_to_enquiry',
     ),
 
     path(
-        'favourites/',
-        views.my_favorites,
-        name='my_favourites',
-    ),
-
-    path(
-        'favorites/',
-        views.my_favorites,
-        name='my_favorites',
+        'enquiries/<int:pk>/status/',
+        views.update_enquiry_status,
+        name='update_enquiry_status',
     ),
 
     path(
@@ -39,43 +45,32 @@ urlpatterns = [
     ),
 
     path(
-        'enquiries/<int:pk>/reply/',
-        views.reply_to_enquiry,
-        name='reply_to_enquiry',
-    ),
-
-    path(
-        '<slug:slug>/',
-        views.listing_detail,
-        name='listing_detail'
+        '<slug:slug>/enquiries/',
+        views.send_enquiry,
+        name='send_enquiry',
     ),
 
     path(
         '<slug:slug>/edit/',
         views.listing_update,
-        name='listing_update'
+        name='listing_update',
     ),
 
     path(
         '<slug:slug>/delete/',
         views.listing_delete,
-        name='listing_delete'
+        name='listing_delete',
     ),
 
     path(
         '<slug:slug>/status/',
         views.update_listing_status,
-        name='update_listing_status'
-    ),
-    path(
-        'enquiries/',
-        views.my_enquiries,
-        name='my_enquiries'
+        name='update_listing_status',
     ),
 
     path(
-        '<slug:slug>/enquiries/',
-        views.send_enquiry,
-        name='send_enquiry'
+        '<slug:slug>/',
+        views.listing_detail,
+        name='listing_detail',
     ),
 ]

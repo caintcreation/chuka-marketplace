@@ -228,3 +228,91 @@ class SellerDashboardTests(TestCase):
         self.assertEqual(response.context['enquiries_count'], 1)
         self.assertContains(response, 'Can I collect this today?')
         self.assertContains(response, 'buyer1')
+
+    def test_seller_enquiries_dashboard_counts_and_filters_all_statuses(self):
+        Enquiry.objects.create(
+            buyer=self.buyer,
+            listing=self.active_listing,
+            message='Is this item available?',
+            status=Enquiry.Status.PENDING,
+        )
+        Enquiry.objects.create(
+            buyer=self.buyer,
+            listing=self.active_listing,
+            message='Can you provide more details?',
+            reply='Yes, here are the details.',
+            status=Enquiry.Status.RESPONDED,
+        )
+        closed_enquiry = Enquiry.objects.create(
+            buyer=self.buyer,
+            listing=self.active_listing,
+            message='I am no longer interested.',
+            status=Enquiry.Status.CLOSED,
+        )
+        self.client.force_login(self.seller)
+
+        response = self.client.get(reverse('seller_enquiries'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context['total_enquiries'], 3)
+        self.assertEqual(response.context['pending_count'], 1)
+        self.assertEqual(response.context['responded_count'], 1)
+        self.assertEqual(response.context['closed_count'], 1)
+        self.assertContains(response, 'Closed')
+
+        response = self.client.get(
+            reverse('seller_enquiries'),
+            {'status': Enquiry.Status.CLOSED},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            list(response.context['enquiries']),
+            [closed_enquiry],
+        )
+
+    def test_buyer_cannot_access_seller_enquiries_dashboard(self):
+        self.client.force_login(self.buyer)
+
+        response = self.client.get(reverse('seller_enquiries'))
+
+        self.assertRedirects(response, reverse('home'))
+
+    def test_seller_can_close_owned_enquiry(self):
+        enquiry = Enquiry.objects.create(
+            buyer=self.buyer,
+            listing=self.active_listing,
+            message='I am no longer interested.',
+        )
+        self.client.force_login(self.seller)
+
+        response = self.client.post(
+            reverse('update_enquiry_status', kwargs={'pk': enquiry.pk}),
+            {'status': Enquiry.Status.CLOSED},
+        )
+
+        self.assertRedirects(response, reverse('seller_enquiries'))
+        enquiry.refresh_from_db()
+        self.assertEqual(enquiry.status, Enquiry.Status.CLOSED)
+
+    def test_seller_reply_from_seller_enquiries_preserves_page_and_filter(self):
+        enquiry = Enquiry.objects.create(
+            buyer=self.buyer,
+            listing=self.active_listing,
+            message='Is delivery available in Chuka?',
+        )
+        self.client.force_login(self.seller)
+        next_url = f"{reverse('seller_enquiries')}?status={Enquiry.Status.PENDING}"
+
+        response = self.client.post(
+            reverse('reply_to_enquiry', kwargs={'pk': enquiry.pk}),
+            {
+                'reply': 'Yes, free delivery within Chuka town.',
+                'next': next_url,
+            },
+        )
+
+        self.assertRedirects(response, next_url)
+        enquiry.refresh_from_db()
+        self.assertEqual(enquiry.status, Enquiry.Status.RESPONDED)
+        self.assertEqual(enquiry.reply, 'Yes, free delivery within Chuka town.')

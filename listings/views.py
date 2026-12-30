@@ -1,11 +1,9 @@
+from decimal import Decimal, InvalidOperation
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.db import transaction
-from decimal import Decimal, InvalidOperation
-from .models import Category, Listing, ListingImage, Favorite, Enquiry, RecentlyViewedListing
-from .forms import ListingForm, ListingImageForm, EnquiryForm, EnquiryReplyForm
-
 from django.core.paginator import Paginator
+from django.db import transaction
 from django.db.models import F, Q
 from django.forms import inlineformset_factory
 from django.http import Http404
@@ -13,6 +11,9 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
+
+from .forms import EnquiryForm, EnquiryReplyForm, ListingForm, ListingImageForm
+from .models import Category, Enquiry, Favorite, Listing, ListingImage, RecentlyViewedListing
 
 
 ListingImageFormSet = inlineformset_factory(
@@ -24,6 +25,18 @@ ListingImageFormSet = inlineformset_factory(
     validate_max=True,
     can_delete=True,
 )
+
+
+def _safe_redirect(request, fallback):
+    """Redirect to a validated ``next`` URL from POST data, or ``fallback``."""
+    next_url = request.POST.get('next', '').strip()
+    if next_url and url_has_allowed_host_and_scheme(
+        next_url,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        return redirect(next_url)
+    return redirect(fallback)
 
 
 def available_listings():
@@ -205,13 +218,7 @@ def toggle_favorite(request, slug):
     else:
         messages.error(request, 'This listing cannot be saved.')
 
-    next_url = request.POST.get('next', '')
-    if next_url and url_has_allowed_host_and_scheme(
-        next_url,
-        allowed_hosts={request.get_host()},
-    ):
-        return redirect(next_url)
-    return redirect(listing.get_absolute_url())
+    return _safe_redirect(request, listing.get_absolute_url())
 
 
 @login_required
@@ -266,7 +273,52 @@ def reply_to_enquiry(request, pk):
         messages.success(request, 'Your reply was saved.')
     else:
         messages.error(request, next(iter(form.errors.values()))[0])
-    return redirect('seller_dashboard')
+    return _safe_redirect(request, 'seller_dashboard')
+
+@login_required
+@require_POST
+def update_enquiry_status(request, pk):
+
+    if request.user.user_type != 'seller':
+        messages.error(
+            request,
+            'Only sellers can manage enquiries.'
+        )
+        return redirect('home')
+
+    enquiry = get_object_or_404(
+        Enquiry,
+        pk=pk,
+        listing__seller=request.user,
+    )
+
+    new_status = request.POST.get('status', '').strip()
+
+    valid_statuses = {
+        value for value, label in Enquiry.Status.choices
+    }
+
+    if new_status not in valid_statuses:
+        messages.error(request, 'Invalid enquiry status.')
+        return _safe_redirect(request, 'seller_enquiries')
+
+    if new_status == Enquiry.Status.RESPONDED and not enquiry.reply.strip():
+        messages.error(
+            request,
+            'You must reply to the buyer before marking this enquiry as responded.'
+        )
+        return _safe_redirect(request, 'seller_enquiries')
+
+    enquiry.status = new_status
+
+    enquiry.save(update_fields=['status'])
+
+    messages.success(
+        request,
+        'Enquiry status updated successfully.'
+    )
+
+    return _safe_redirect(request, 'seller_enquiries')
 
 
 @login_required
@@ -336,6 +388,10 @@ def listing_delete(request, slug):
 
 @login_required
 def my_listings(request):
+    if request.user.user_type != 'seller':
+        messages.error(request, 'Only seller accounts can manage listings.')
+        return redirect('home')
+
     listings = Listing.objects.filter(seller=request.user).select_related(
         'category').prefetch_related('images').order_by('-created_at')
     return render(request, 'listings/my_listings.html', {

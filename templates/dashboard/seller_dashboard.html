@@ -23,7 +23,7 @@
                 My Listings
             </a>
 
-            <a href="{% url 'seller_dashboard' %}#enquiries">
+            <a href="{% url 'seller_enquiries' %}">
                 Buyer Enquiries
             </a>
 
@@ -150,7 +150,7 @@
                             <td>
                                 <div class="dashboard-listing-name">
 
-                                    {% with listing.images.all|first as photo %}
+                                    {% with listing.primary_image as photo %}
 
                                     {% if photo %}
                                     <img src="{{ photo.image.url }}" alt="{{ photo.alt_text|default:listing.title }}">
@@ -228,15 +228,23 @@
                     <h2>Buyer Enquiries</h2>
                     <p>Questions buyers have sent about your listings.</p>
                 </div>
+                <a href="{% url 'seller_enquiries' %}">
+                    View All
+                </a>
             </div>
 
             {% for enquiry in recent_enquiries %}
             <article class="dashboard-enquiry">
                 <div class="dashboard-enquiry-heading">
-                    <strong>{{ enquiry.listing.title }}</strong>
+                    <strong>
+                        <a href="{{ enquiry.listing.get_absolute_url }}">{{ enquiry.listing.title }}</a>
+                    </strong>
                     <span>From {{ enquiry.buyer.username }} · {{ enquiry.created_at|date:"M d, Y" }}</span>
                 </div>
-                <p>Status: {{ enquiry.get_status_display }}</p>
+                <p>
+                    <strong>Status:</strong>
+                    <span class="status-label status-{{ enquiry.status }}">{{ enquiry.get_status_display }}</span>
+                </p>
                 <p>{{ enquiry.message }}</p>
                 <form method="post" action="{% url 'reply_to_enquiry' enquiry.pk %}" class="dashboard-enquiry-reply-form">
                     {% csrf_token %}

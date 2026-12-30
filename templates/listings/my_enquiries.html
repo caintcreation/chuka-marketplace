@@ -13,9 +13,12 @@
 
         {% for enquiry in enquiries %}
 
-        <div class="enquiry-card">
+        <article class="dashboard-enquiry">
 
-            <h3>{{ enquiry.listing.title }}</h3>
+            <div class="dashboard-enquiry-heading">
+                <h3>{{ enquiry.listing.title }}</h3>
+                <span>{{ enquiry.created_at|date:"d M Y, H:i" }}</span>
+            </div>
 
             <p>
                 <strong>Seller:</strong>
@@ -24,33 +27,43 @@
 
             <p>
                 <strong>Your message:</strong>
-                {{ enquiry.message }}
-            </p>
-
-            <p>
-                <strong>Date:</strong>
-                {{ enquiry.created_at|date:"d M Y, H:i" }}
+                {{ enquiry.message|linebreaksbr }}
             </p>
 
             <p>
                 <strong>Status:</strong>
-                {{ enquiry.get_status_display }}
+                <span class="status-label status-{{ enquiry.status }}">
+                    {{ enquiry.get_status_display }}
+                </span>
             </p>
 
             {% if enquiry.reply %}
-            <div class="seller-response">
-                <strong>Seller's response:</strong>
-                <p>{{ enquiry.reply }}</p>
+            <div class="dashboard-enquiry-reply">
+                <strong>Seller's response</strong>
+                {% if enquiry.replied_at %}
+                <small>· {{ enquiry.replied_at|date:"d M Y, H:i" }}</small>
+                {% endif %}
+                <p>{{ enquiry.reply|linebreaksbr }}</p>
             </div>
+            {% elif enquiry.status == 'closed' %}
+            <p class="dashboard-enquiry-pending">This enquiry has been closed.</p>
             {% else %}
-            <p><strong>Status:</strong> Waiting for a reply</p>
+            <p class="dashboard-enquiry-pending">Waiting for a reply from the seller.</p>
             {% endif %}
 
-            <a href="{{ enquiry.listing.get_absolute_url }}">
-                View Listing
-            </a>
+            {% if enquiry.listing.is_public %}
+            <p>
+                <a href="{{ enquiry.listing.get_absolute_url }}">
+                    View Listing
+                </a>
+            </p>
+            {% else %}
+            <p class="dashboard-enquiry-pending">
+                This listing is currently {{ enquiry.listing.get_status_display|lower }}.
+            </p>
+            {% endif %}
 
-        </div>
+        </article>
 
         {% empty %}
 

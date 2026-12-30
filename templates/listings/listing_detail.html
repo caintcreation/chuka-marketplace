@@ -10,7 +10,7 @@
 
         <div class="detail-images">
 
-            {% for image in listing.images.all %}
+            {% for image in listing.ordered_images %}
 
             <img src="{{ image.image.url }}" alt="{{ image.alt_text|default:listing.title }}">
 
@@ -43,24 +43,26 @@
 
             <hr>
 
-            <p><strong>Type:</strong>{{listing.get_listing_type_display }}</p>
+            <p><strong>Type:</strong> {{ listing.get_listing_type_display }}</p>
 
-            <p><strong>Condition:</strong>{{listing.get_condition_display }}</p>
+            <p><strong>Condition:</strong> {{ listing.get_condition_display }}</p>
 
-            <p><strong>Location:</strong>{{listing.location }}</p>
+            <p><strong>Location:</strong> {{ listing.location }}</p>
 
-            <p><strong>Seller:</strong>{{listing.seller.username }}</p>
+            <p><strong>Seller:</strong> {{ listing.seller.username }}</p>
 
-            <p><strong>views:</strong>{{listing.views }}</p>
+            <p><strong>Views:</strong> {{ listing.views }}</p>
 
             <p>
                 <strong>Listed:</strong>
-                {{ listing.created_at|date:"d m, Y" }}
+                {{ listing.created_at|date:"d M, Y" }}
             </p>
 
+            {% if listing.contact_phone %}
             <a href="tel:{{ listing.contact_phone }}" class="btn-primary contact-button">
-                Contact Seller
+                Call Seller ({{ listing.contact_phone }})
             </a>
+            {% endif %}
 
             {% if user.is_authenticated and user.user_type == 'buyer' and user != listing.seller %}
             <form method="post" action="{% url 'toggle_favorite' listing.slug %}" class="favorite-form">
@@ -75,7 +77,10 @@
                 <form method="post" action="{% url 'create_enquiry' listing.slug %}">
                     {% csrf_token %}
                     {{ enquiry_form.as_p }}
-                    <button type="submit" class="btn-primary">Send enquiry</button>
+                    <div class="filter-actions">
+                        <button type="submit" class="btn-primary">Send enquiry</button>
+                        <a href="{% url 'send_enquiry' listing.slug %}" class="clear-filters">Open enquiry page</a>
+                    </div>
                 </form>
             </section>
             {% endif %}
