@@ -1,7 +1,11 @@
+from io import BytesIO
 from importlib import reload
+from tempfile import TemporaryDirectory
 from uuid import uuid4
 
+from PIL import Image
 from django.core.files.base import ContentFile
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.conf import settings
 from django.test import TestCase, override_settings
 from django.urls import clear_url_caches, reverse
@@ -9,8 +13,21 @@ from unittest.mock import patch
 
 import config.urls as project_urls
 
-from .forms import RegistrationForm
+from .forms import RegistrationForm, UserProfileForm
 from .models import User, UserProfile
+
+
+def make_profile_image(width=2, height=2, image_format='PNG'):
+    image_data = BytesIO()
+    Image.new('RGB', (width, height), color='green').save(
+        image_data,
+        format=image_format,
+    )
+    return SimpleUploadedFile(
+        f'profile.{image_format.lower()}',
+        image_data.getvalue(),
+        content_type=f'image/{image_format.lower()}',
+    )
 
 
 class AccountTests(TestCase):
@@ -171,6 +188,125 @@ class AccountTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 302)
+
+    def test_profile_form_accepts_valid_image(self):
+        user = User.objects.create_user(
+            username='profileuser',
+            email='profile@example.com',
+            password='StrongPass123!',
+        )
+        profile = UserProfile.objects.create(user=user)
+        form = UserProfileForm(
+            data={'location': 'Chuka', 'bio': ''},
+            files={'profile_picture': make_profile_image()},
+            instance=profile,
+        )
+
+        self.assertTrue(form.is_valid(), form.errors)
+
+    def test_profile_form_accepts_pillow_supported_image_formats(self):
+        user = User.objects.create_user(
+            username='profileuser',
+            email='profile@example.com',
+            password='StrongPass123!',
+        )
+        profile = UserProfile.objects.create(user=user)
+        form = UserProfileForm(
+            data={'location': 'Chuka', 'bio': ''},
+            files={'profile_picture': make_profile_image(image_format='GIF')},
+            instance=profile,
+        )
+
+        self.assertTrue(form.is_valid(), form.errors)
+
+    def test_profile_form_rejects_invalid_image_content(self):
+        user = User.objects.create_user(
+            username='profileuser',
+            email='profile@example.com',
+            password='StrongPass123!',
+        )
+        profile = UserProfile.objects.create(user=user)
+        form = UserProfileForm(
+            data={'location': 'Chuka', 'bio': ''},
+            files={
+                'profile_picture': SimpleUploadedFile(
+                    'profile.png',
+                    b'<script>alert("not an image")</script>',
+                    content_type='image/png',
+                ),
+            },
+            instance=profile,
+        )
+
+        self.assertFalse(form.is_valid())
+        self.assertIn('profile_picture', form.errors)
+
+    def test_profile_form_rejects_oversized_image(self):
+        user = User.objects.create_user(
+            username='profileuser',
+            email='profile@example.com',
+            password='StrongPass123!',
+        )
+        profile = UserProfile.objects.create(user=user)
+        with patch.object(UserProfileForm, 'MAX_PROFILE_IMAGE_SIZE', 1):
+            form = UserProfileForm(
+                data={'location': 'Chuka', 'bio': ''},
+                files={'profile_picture': make_profile_image()},
+                instance=profile,
+            )
+
+            self.assertFalse(form.is_valid())
+            self.assertIn(
+                'Profile image must not exceed 5 MB.',
+                form.errors['profile_picture'],
+            )
+
+    def test_profile_form_preserves_existing_image_when_not_replaced(self):
+        user = User.objects.create_user(
+            username='profileuser',
+            email='profile@example.com',
+            password='StrongPass123!',
+        )
+        profile = UserProfile.objects.create(user=user)
+        profile.profile_picture.name = 'profiles/current.png'
+        form = UserProfileForm(
+            data={'location': 'Chuka', 'bio': 'Updated bio'},
+            instance=profile,
+        )
+
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(
+            form.cleaned_data['profile_picture'].name,
+            'profiles/current.png',
+        )
+
+    def test_profile_view_saves_uploaded_image(self):
+        user = User.objects.create_user(
+            username='profileuser',
+            email='profile@example.com',
+            password='StrongPass123!',
+        )
+        self.client.force_login(user)
+
+        with TemporaryDirectory() as media_root:
+            with override_settings(MEDIA_ROOT=media_root):
+                response = self.client.post(
+                    reverse('profile'),
+                    {
+                        'username': user.username,
+                        'phone_number': '',
+                        'location': 'Chuka',
+                        'bio': '',
+                        'profile_picture': make_profile_image(),
+                    },
+                )
+
+                self.assertEqual(response.status_code, 302)
+                profile = UserProfile.objects.get(user=user)
+                self.assertTrue(profile.profile_picture.name.startswith('profiles/'))
+                self.assertTrue(profile.profile_picture.storage.exists(
+                    profile.profile_picture.name
+                ))
 
     def test_profile_picture_is_displayed_and_served(self):
         user = User.objects.create_user(
