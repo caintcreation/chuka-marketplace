@@ -1538,3 +1538,163 @@ footer {
     }
 
 }
+
+/* =====================================
+   PHASE 6.7 - NAVIGATION IMPROVEMENTS
+===================================== */
+
+.nav-content {
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+.main-navigation {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+}
+
+.nav-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.nav-actions a {
+    white-space: nowrap;
+}
+
+.nav-actions form {
+    display: inline-flex;
+    align-items: center;
+}
+
+.nav-actions button {
+    white-space: nowrap;
+}
+
+.main-navigation a:hover,
+.nav-actions a:hover {
+    color: #16834a;
+}
+
+.dashboard-nav a {
+    display: block;
+    width: 100%;
+}
+
+.dashboard-sidebar {
+    min-width: 0;
+}
+
+.dashboard-main {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+/* Tablet */
+
+@media (max-width: 900px) {
+
+    .nav-content {
+        justify-content: space-between;
+    }
+
+    .main-navigation {
+        order: 3;
+        width: 100%;
+        justify-content: center;
+        flex-wrap: wrap;
+        padding-top: 10px;
+    }
+
+    .nav-actions {
+        gap: 10px;
+    }
+
+    .dashboard-wrapper {
+        grid-template-columns: 200px minmax(0, 1fr);
+    }
+
+    .dashboard-main {
+        padding: 22px;
+    }
+
+}
+
+/* Mobile */
+
+@media (max-width: 600px) {
+
+    .nav-content {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+    }
+
+    .logo {
+        text-align: center;
+    }
+
+    .main-navigation {
+        order: 0;
+        justify-content: center;
+        gap: 12px;
+        padding: 8px 0;
+    }
+
+    .main-navigation a {
+        font-size: 12px;
+    }
+
+    .nav-actions {
+        justify-content: center;
+        gap: 10px;
+    }
+
+    .nav-actions a,
+    .nav-actions button {
+        font-size: 12px;
+    }
+
+    .dashboard-wrapper {
+        display: block;
+    }
+
+    .dashboard-sidebar {
+        padding: 18px;
+    }
+
+    .dashboard-brand {
+        padding-bottom: 15px;
+    }
+
+    .dashboard-nav {
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: 7px;
+        margin-top: 15px;
+    }
+
+    .dashboard-nav a {
+        width: auto;
+        padding: 9px 11px;
+        font-size: 12px;
+    }
+
+    .dashboard-sidebar-bottom {
+        display: none;
+    }
+
+    .dashboard-main {
+        padding: 18px 12px;
+    }
+
+    .dashboard-topbar {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+}

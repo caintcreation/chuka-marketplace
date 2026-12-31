@@ -23,12 +23,12 @@
                 My Listings
             </a>
 
-            <a href="{% url 'seller_enquiries' %}">
-                Buyer Enquiries
-            </a>
-
             <a href="{% url 'listing_create' %}">
                 Create Listing
+            </a>
+
+            <a href="{% url 'seller_enquiries' %}">
+                Buyer Enquiries
             </a>
 
             <a href="{% url 'profile' %}">
@@ -40,6 +40,7 @@
             </a>
 
         </nav>
+
 
         <div class="dashboard-sidebar-bottom">
             <p>Chuka Marketplace</p>
@@ -246,10 +247,12 @@
                     <span class="status-label status-{{ enquiry.status }}">{{ enquiry.get_status_display }}</span>
                 </p>
                 <p>{{ enquiry.message }}</p>
-                <form method="post" action="{% url 'reply_to_enquiry' enquiry.pk %}" class="dashboard-enquiry-reply-form">
+                <form method="post" action="{% url 'reply_to_enquiry' enquiry.pk %}"
+                    class="dashboard-enquiry-reply-form">
                     {% csrf_token %}
                     <label for="reply-{{ enquiry.pk }}">Your reply</label>
-                    <textarea id="reply-{{ enquiry.pk }}" name="reply" rows="3" maxlength="2000" required>{{ enquiry.reply }}</textarea>
+                    <textarea id="reply-{{ enquiry.pk }}" name="reply" rows="3" maxlength="2000"
+                        required>{{ enquiry.reply }}</textarea>
                     <button type="submit" class="btn-primary">
                         {% if enquiry.reply %}Update reply{% else %}Send reply{% endif %}
                     </button>

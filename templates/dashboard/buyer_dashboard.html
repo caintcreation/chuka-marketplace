@@ -23,10 +23,6 @@
                 Browse Listings
             </a>
 
-            <a href="{% url 'buyer_dashboard' %}#saved-listings">
-                Saved Listings
-            </a>
-
             <a href="{% url 'my_favourites' %}">
                 My Favourites
             </a>
@@ -35,8 +31,12 @@
                 Recently Viewed
             </a>
 
-            <a href="{% url 'buyer_dashboard' %}#buyer-enquiries">
+            <a href="{% url 'my_enquiries' %}">
                 My Enquiries
+            </a>
+
+            <a href="{% url 'my_listing_reports' %}">
+                My Reports
             </a>
 
             <a href="{% url 'profile' %}">
@@ -48,6 +48,7 @@
             </a>
 
         </nav>
+
 
         <div class="dashboard-sidebar-bottom">
             <p>Chuka Marketplace</p>
@@ -194,7 +195,8 @@
                     <a href="{{ item.listing.get_absolute_url }}">
                         {% with item.listing.primary_image as photo %}
                         {% if photo %}
-                        <img src="{{ photo.image.url }}" alt="{{ photo.alt_text|default:item.listing.title }}" class="favourite-image">
+                        <img src="{{ photo.image.url }}" alt="{{ photo.alt_text|default:item.listing.title }}"
+                            class="favourite-image">
                         {% else %}
                         <div class="favourite-placeholder">
                             No Image Available
@@ -205,7 +207,8 @@
                     {% else %}
                     {% with item.listing.primary_image as photo %}
                     {% if photo %}
-                    <img src="{{ photo.image.url }}" alt="{{ photo.alt_text|default:item.listing.title }}" class="favourite-image">
+                    <img src="{{ photo.image.url }}" alt="{{ photo.alt_text|default:item.listing.title }}"
+                        class="favourite-image">
                     {% else %}
                     <div class="favourite-placeholder">
                         No Image Available
