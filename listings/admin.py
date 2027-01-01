@@ -92,12 +92,18 @@ class ListingReportAdmin(admin.ModelAdmin):
         'description',
         'created_at',
         'updated_at',
+        'reviewed_by',
     )
 
     list_per_page = 25
 
-    def save_model(self, request, obj, form, change):
+    def has_add_permission(self, request):
+        return False
 
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def save_model(self, request, obj, form, change):
         if change:
             obj.reviewed_by = request.user
 

@@ -89,7 +89,8 @@ class ListingTests(TestCase):
 
         def image_file(name):
             image_data = BytesIO()
-            Image.new('RGB', (1, 1), color='red').save(image_data, format='PNG')
+            Image.new('RGB', (1, 1), color='red').save(
+                image_data, format='PNG')
             return SimpleUploadedFile(
                 name,
                 image_data.getvalue(),
@@ -125,7 +126,8 @@ class ListingTests(TestCase):
                 )
                 self.assertContains(detail_response, listing.title)
                 self.assertContains(detail_response, 'KSh 1250.00')
-                self.assertContains(detail_response, listing.images.first().image.url)
+                self.assertContains(
+                    detail_response, listing.images.first().image.url)
 
     def test_active_listing_appears_in_public_listing_pages(self):
         self.listing.status = Listing.Status.ACTIVE
@@ -172,7 +174,8 @@ class ListingTests(TestCase):
     def test_sold_listing_is_hidden_from_public_pages(self):
         self.client.force_login(self.seller)
         response = self.client.post(
-            reverse('update_listing_status', kwargs={'slug': self.listing.slug}),
+            reverse('update_listing_status', kwargs={
+                    'slug': self.listing.slug}),
             {'status': Listing.Status.SOLD},
         )
         self.assertRedirects(response, reverse('my_listings'))
@@ -237,9 +240,9 @@ class ListingTests(TestCase):
 
         self.assertEqual(response.status_code, 404)
 
-
     def test_search_matches_title_and_description(self):
-        response = self.client.get(reverse('listing_list'), {'q': 'good condition'})
+        response = self.client.get(reverse('listing_list'), {
+                                   'q': 'good condition'})
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, self.listing.title)
         self.assertEqual(response.context['result_count'], 1)
@@ -268,7 +271,8 @@ class ListingTests(TestCase):
     def test_listing_type_filter(self):
         self.listing.listing_type = Listing.ListingType.PRODUCT
         self.listing.save(update_fields=['listing_type'])
-        response = self.client.get(reverse('listing_list'), {'type': Listing.ListingType.SERVICE})
+        response = self.client.get(reverse('listing_list'), {
+                                   'type': Listing.ListingType.SERVICE})
         self.assertNotContains(response, self.listing.title)
         self.assertEqual(response.context['result_count'], 0)
 
@@ -291,11 +295,13 @@ class ListingTests(TestCase):
             description='Affordable laptop', listing_type='product',
             price=5000, location='Chuka',
         )
-        response = self.client.get(reverse('listing_list'), {'sort': 'price_low'})
+        response = self.client.get(
+            reverse('listing_list'), {'sort': 'price_low'})
         self.assertEqual(response.context['listings'][0], cheaper)
 
     def test_invalid_sort_uses_newest_default(self):
-        response = self.client.get(reverse('listing_list'), {'sort': 'not-a-sort'})
+        response = self.client.get(reverse('listing_list'), {
+                                   'sort': 'not-a-sort'})
         self.assertEqual(response.context['selected_sort'], 'newest')
 
     def test_pagination_preserves_search_filters(self):
@@ -305,7 +311,8 @@ class ListingTests(TestCase):
                 title=f'Chuka Item {number}', description='Pagination test item',
                 listing_type='product', price=100 + number, location='Chuka',
             )
-        response = self.client.get(reverse('listing_list'), {'q': 'Chuka', 'location': 'Chuka', 'page': '2'})
+        response = self.client.get(reverse('listing_list'), {
+                                   'q': 'Chuka', 'location': 'Chuka', 'page': '2'})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.context['page_obj'].number, 2)
         self.assertIn('q=Chuka', response.context['pagination_query'])
@@ -318,7 +325,8 @@ class ListingTests(TestCase):
         self.assertEqual(response.context['result_count'], 0)
 
     def test_invalid_price_filter_does_not_crash(self):
-        response = self.client.get(reverse('listing_list'), {'min_price': 'not-a-number'})
+        response = self.client.get(reverse('listing_list'), {
+                                   'min_price': 'not-a-number'})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.context['result_count'], 1)
 
@@ -334,7 +342,8 @@ class ListingTests(TestCase):
 
     def test_buyer_can_save_and_remove_a_listing(self):
         self.client.force_login(self.buyer)
-        favorite_url = reverse('toggle_favorite', kwargs={'slug': self.listing.slug})
+        favorite_url = reverse('toggle_favorite', kwargs={
+                               'slug': self.listing.slug})
 
         response = self.client.post(favorite_url)
 
@@ -358,7 +367,8 @@ class ListingTests(TestCase):
 
     def test_buyer_viewing_listing_is_recorded_once_and_refreshed(self):
         self.client.force_login(self.buyer)
-        detail_url = reverse('listing_detail', kwargs={'slug': self.listing.slug})
+        detail_url = reverse('listing_detail', kwargs={
+                             'slug': self.listing.slug})
 
         self.client.get(detail_url)
         viewed = RecentlyViewedListing.objects.get(
@@ -400,7 +410,8 @@ class ListingTests(TestCase):
             {'message': 'Is this available?'},
         )
 
-        self.assertRedirects(favorite_response, self.listing.get_absolute_url())
+        self.assertRedirects(
+            favorite_response, self.listing.get_absolute_url())
         self.assertRedirects(enquiry_response, self.listing.get_absolute_url())
         self.assertFalse(Favorite.objects.exists())
         self.assertFalse(Enquiry.objects.exists())
@@ -430,7 +441,7 @@ class ListingTests(TestCase):
             {'reply': 'Yes, it is available.'},
         )
 
-        self.assertRedirects(response, reverse('seller_dashboard'))
+        self.assertRedirects(response, reverse('seller_enquiries'))
         enquiry.refresh_from_db()
         self.assertEqual(enquiry.reply, 'Yes, it is available.')
         self.assertIsNotNone(enquiry.replied_at)
@@ -507,7 +518,8 @@ class ListingTests(TestCase):
 
         def image_file(name):
             image_data = BytesIO()
-            Image.new('RGB', (1, 1), color='blue').save(image_data, format='PNG')
+            Image.new('RGB', (1, 1), color='blue').save(
+                image_data, format='PNG')
             return SimpleUploadedFile(name, image_data.getvalue(), content_type='image/png')
 
         with tempfile.TemporaryDirectory() as media_root:
@@ -531,7 +543,8 @@ class ListingTests(TestCase):
                 })
                 self.assertEqual(response.status_code, 302)
                 listing = Listing.objects.get(title='Primary Photo Item')
-                self.assertIn('second-primary', listing.primary_image.image.name)
+                self.assertIn('second-primary',
+                              listing.primary_image.image.name)
 
     def test_buyer_can_send_enquiry_via_dedicated_page_and_view_my_enquiries(self):
         self.client.force_login(self.buyer)
@@ -548,18 +561,22 @@ class ListingTests(TestCase):
 
         enquiries_response = self.client.get(reverse('my_enquiries'))
         self.assertEqual(enquiries_response.status_code, 200)
-        self.assertContains(enquiries_response, 'Please share the pickup location details.')
-        self.assertContains(enquiries_response, 'Waiting for a reply from the seller.')
+        self.assertContains(enquiries_response,
+                            'Please share the pickup location details.')
+        self.assertContains(enquiries_response,
+                            'Waiting for a reply from the seller.')
 
     def test_role_guards_on_my_listings_and_navbar_links(self):
         self.client.force_login(self.buyer)
-        self.assertRedirects(self.client.get(reverse('my_listings')), reverse('home'))
+        self.assertRedirects(self.client.get(
+            reverse('my_listings')), reverse('home'))
         buyer_home = self.client.get(reverse('home'))
         self.assertContains(buyer_home, reverse('my_enquiries'))
         self.assertNotContains(buyer_home, reverse('seller_enquiries'))
 
         self.client.force_login(self.seller)
-        self.assertRedirects(self.client.get(reverse('my_enquiries')), reverse('home'))
+        self.assertRedirects(self.client.get(
+            reverse('my_enquiries')), reverse('home'))
         seller_home = self.client.get(reverse('home'))
         self.assertContains(seller_home, reverse('seller_enquiries'))
         self.assertNotContains(seller_home, reverse('my_enquiries'))
@@ -579,7 +596,8 @@ class ListingTests(TestCase):
             {'next': reverse('my_favourites')},
         )
         self.assertRedirects(remove_response, reverse('my_favourites'))
-        self.assertFalse(Favorite.objects.filter(buyer=self.buyer, listing=self.listing).exists())
+        self.assertFalse(Favorite.objects.filter(
+            buyer=self.buyer, listing=self.listing).exists())
 
     def test_buyer_can_report_listing_and_view_report_history(self):
         self.client.force_login(self.buyer)
@@ -629,7 +647,6 @@ class ListingTests(TestCase):
             reverse('listing_detail', kwargs={'slug': self.listing.slug}),
         )
         self.assertEqual(ListingReport.objects.count(), 1)
-
 
     def test_listing_status_update_requires_post(self):
         self.client.force_login(self.seller)
@@ -764,3 +781,242 @@ class ListingTests(TestCase):
 
         self.assertFalse(form.is_valid())
         self.assertIn('image', form.errors)
+
+    def test_seller_cannot_access_another_sellers_enquiry(self):
+        another_seller = User.objects.create_user(
+            username='seller_two',
+            email='seller2@example.com',
+            password='StrongPass123!',
+            user_type='seller',
+        )
+
+        another_listing = Listing.objects.create(
+            seller=another_seller,
+            category=self.category,
+            title='Another Laptop',
+            description='Laptop belonging to another seller.',
+            price=30000,
+            location='Chuka',
+        )
+
+        enquiry = Enquiry.objects.create(
+            listing=another_listing,
+            buyer=self.buyer,
+            message='Is this laptop available?',
+        )
+
+        self.client.force_login(self.seller)
+
+        response = self.client.post(
+            reverse('reply_to_enquiry', kwargs={'pk': enquiry.pk}),
+            {'reply': 'Yes, available.'},
+        )
+
+        self.assertEqual(response.status_code, 404)
+
+        enquiry.refresh_from_db()
+        self.assertEqual(enquiry.reply, '')
+
+    def test_buyer_cannot_access_another_buyers_enquiry(self):
+        another_buyer = User.objects.create_user(
+            username='buyer_two',
+            email='buyer2@example.com',
+            password='StrongPass123!',
+            user_type='buyer',
+        )
+
+        enquiry = Enquiry.objects.create(
+            listing=self.listing,
+            buyer=another_buyer,
+            message='Private buyer enquiry.',
+        )
+
+        self.client.force_login(self.buyer)
+
+        response = self.client.get(reverse('my_enquiries'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, 'Private buyer enquiry.')
+
+        self.assertFalse(
+            response.context['enquiries'].filter(
+                pk=enquiry.pk
+            ).exists()
+        )
+
+    def test_closed_enquiry_cannot_receive_reply(self):
+        enquiry = Enquiry.objects.create(
+            listing=self.listing,
+            buyer=self.buyer,
+            message='Is this laptop available?',
+            status=Enquiry.Status.CLOSED,
+        )
+
+        self.client.force_login(self.seller)
+
+        response = self.client.post(
+            reverse('reply_to_enquiry', kwargs={'pk': enquiry.pk}),
+            {'reply': 'Yes, available.'},
+        )
+
+        self.assertRedirects(response, reverse('seller_enquiries'))
+
+        enquiry.refresh_from_db()
+
+        self.assertEqual(enquiry.reply, '')
+        self.assertEqual(enquiry.status, Enquiry.Status.CLOSED)
+
+    def test_closed_enquiry_status_cannot_be_changed(self):
+        enquiry = Enquiry.objects.create(
+            listing=self.listing,
+            buyer=self.buyer,
+            message='Is this laptop available?',
+            status=Enquiry.Status.CLOSED,
+        )
+
+        self.client.force_login(self.seller)
+
+        response = self.client.post(
+            reverse('update_enquiry_status', kwargs={'pk': enquiry.pk}),
+            {'status': Enquiry.Status.PENDING},
+        )
+
+        self.assertRedirects(response, reverse('seller_enquiries'))
+
+        enquiry.refresh_from_db()
+
+        self.assertEqual(enquiry.status, Enquiry.Status.CLOSED)
+
+    def test_responded_enquiry_cannot_return_to_pending(self):
+        enquiry = Enquiry.objects.create(
+            listing=self.listing,
+            buyer=self.buyer,
+            message='Is this laptop available?',
+            reply='Yes, available.',
+            status=Enquiry.Status.RESPONDED,
+        )
+
+        self.client.force_login(self.seller)
+
+        response = self.client.post(
+            reverse('update_enquiry_status', kwargs={'pk': enquiry.pk}),
+            {'status': Enquiry.Status.PENDING},
+        )
+
+        self.assertRedirects(response, reverse('seller_enquiries'))
+
+        enquiry.refresh_from_db()
+
+        self.assertEqual(enquiry.status, Enquiry.Status.RESPONDED)
+
+    def test_seller_cannot_submit_listing_report(self):
+        self.client.force_login(self.seller)
+
+        response = self.client.post(
+            reverse(
+                'report_listing',
+                kwargs={'slug': self.listing.slug}
+            ),
+            {
+                'reason': 'scam',
+                'description': 'This listing is suspicious.',
+            },
+        )
+
+        self.assertRedirects(response, reverse('home'))
+        self.assertFalse(ListingReport.objects.exists())
+
+    def test_buyer_cannot_report_own_listing(self):
+        self.listing.seller = self.buyer
+        self.listing.save(update_fields=['seller'])
+
+        self.client.force_login(self.buyer)
+
+        response = self.client.post(
+            reverse(
+                'report_listing',
+                kwargs={'slug': self.listing.slug}
+            ),
+            {
+                'reason': 'scam',
+                'description': 'Reporting my own listing.',
+            },
+        )
+
+        self.assertRedirects(
+            response,
+            reverse(
+                'listing_detail',
+                kwargs={'slug': self.listing.slug}
+            ),
+        )
+
+        self.assertFalse(ListingReport.objects.exists())
+
+    def test_buyer_can_only_see_own_listing_reports(self):
+        another_buyer = User.objects.create_user(
+            username='buyer_three',
+            email='buyer3@example.com',
+            password='StrongPass123!',
+            user_type='buyer',
+        )
+
+        ListingReport.objects.create(
+            buyer=self.buyer,
+            listing=self.listing,
+            reason='scam',
+        )
+
+        another_report = ListingReport.objects.create(
+            buyer=another_buyer,
+            listing=self.listing,
+            reason='misleading',
+            description='Private report belonging to another buyer.',
+        )
+
+        self.client.force_login(self.buyer)
+
+        response = self.client.get(
+            reverse('my_listing_reports')
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        self.assertEqual(
+            response.context['reports'].count(),
+            1,
+        )
+
+        self.assertFalse(
+            response.context['reports'].filter(
+                pk=another_report.pk
+            ).exists()
+        )
+
+        self.assertNotContains(
+            response,
+            'Private report belonging to another buyer.'
+        )
+
+    def test_seller_cannot_access_buyer_report_history(self):
+        ListingReport.objects.create(
+            buyer=self.buyer,
+            listing=self.listing,
+            reason='scam',
+        )
+
+        self.client.force_login(self.seller)
+
+        response = self.client.get(
+            reverse('my_listing_reports')
+        )
+
+        self.assertRedirects(response, reverse('home'))
+
+    def test_non_staff_user_cannot_access_admin_dashboard(self):
+        self.client.force_login(self.buyer)
+
+        response = self.client.get('/admin/')
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn('/admin/login/', response.url)

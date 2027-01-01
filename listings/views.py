@@ -267,7 +267,7 @@ def create_enquiry(request, slug):
 @require_POST
 def reply_to_enquiry(request, pk):
     if request.user.user_type != 'seller':
-        messages.error(request, 'Only seller accounts can reply to enquiries.')
+        messages.error(request, 'Only sellers can reply to enquiries.')
         return redirect('home')
 
     enquiry = get_object_or_404(
@@ -275,19 +275,30 @@ def reply_to_enquiry(request, pk):
         pk=pk,
         listing__seller=request.user,
     )
+
+    if enquiry.status == Enquiry.Status.CLOSED:
+        messages.error(request, 'Closed enquiries cannot receive replies.')
+        return _safe_redirect(request, 'seller_enquiries')
+
     form = EnquiryReplyForm(request.POST, instance=enquiry)
+
     if form.is_valid():
-        enquiry = form.save(commit=False)
-        enquiry.replied_at = timezone.now() if enquiry.reply.strip() else None
-        enquiry.status = (
-            Enquiry.Status.RESPONDED if enquiry.reply.strip()
-            else Enquiry.Status.PENDING
-        )
-        enquiry.save(update_fields=['reply', 'replied_at', 'status'])
+        enquiry.reply = form.cleaned_data['reply']
+        enquiry.replied_at = timezone.now()
+        enquiry.status = Enquiry.Status.RESPONDED
+
+        enquiry.save(update_fields=[
+            'reply',
+            'replied_at',
+            'status',
+        ])
+
         messages.success(request, 'Your reply was saved.')
+
     else:
         messages.error(request, next(iter(form.errors.values()))[0])
-    return _safe_redirect(request, 'seller_dashboard')
+
+    return _safe_redirect(request, 'seller_enquiries')
 
 
 @login_required
@@ -295,10 +306,7 @@ def reply_to_enquiry(request, pk):
 def update_enquiry_status(request, pk):
 
     if request.user.user_type != 'seller':
-        messages.error(
-            request,
-            'Only sellers can manage enquiries.'
-        )
+        messages.error(request, 'Only sellers can manage enquiries.')
         return redirect('home')
 
     enquiry = get_object_or_404(
@@ -317,24 +325,31 @@ def update_enquiry_status(request, pk):
         messages.error(request, 'Invalid enquiry status.')
         return _safe_redirect(request, 'seller_enquiries')
 
+    if enquiry.status == Enquiry.Status.CLOSED:
+        messages.error(request, 'Closed enquiries cannot be changed.')
+        return _safe_redirect(request, 'seller_enquiries')
+
+    if new_status == Enquiry.Status.PENDING:
+        if enquiry.status != Enquiry.Status.PENDING:
+            messages.error(
+                request,
+                'A responded enquiry cannot be changed back to pending.'
+            )
+            return _safe_redirect(request, 'seller_enquiries')
+
     if new_status == Enquiry.Status.RESPONDED and not enquiry.reply.strip():
         messages.error(
             request,
-            'You must reply to the buyer before marking this enquiry as responded.'
+            'Reply to the buyer before marking this enquiry as responded.'
         )
         return _safe_redirect(request, 'seller_enquiries')
 
     enquiry.status = new_status
-
     enquiry.save(update_fields=['status'])
 
-    messages.success(
-        request,
-        'Enquiry status updated successfully.'
-    )
+    messages.success(request, 'Enquiry status updated successfully.')
 
     return _safe_redirect(request, 'seller_enquiries')
-
 
 @login_required
 def listing_create(request):
