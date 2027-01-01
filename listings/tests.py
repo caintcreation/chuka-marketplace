@@ -8,6 +8,7 @@ from django.test.utils import override_settings
 from django.urls import reverse
 
 from accounts.models import User
+from .forms import ListingForm, ListingImageForm
 from .models import (
     Category,
     Enquiry,
@@ -628,3 +629,138 @@ class ListingTests(TestCase):
             reverse('listing_detail', kwargs={'slug': self.listing.slug}),
         )
         self.assertEqual(ListingReport.objects.count(), 1)
+
+
+    def test_listing_status_update_requires_post(self):
+        self.client.force_login(self.seller)
+
+        response = self.client.get(
+            reverse(
+                'update_listing_status',
+                kwargs={'slug': self.listing.slug}
+            )
+        )
+
+        self.assertEqual(response.status_code, 405)
+
+        self.listing.refresh_from_db()
+        self.assertEqual(
+            self.listing.status,
+            Listing.Status.AVAILABLE
+        )
+
+    def test_buyer_cannot_delete_listing(self):
+        self.client.force_login(self.buyer)
+
+        response = self.client.post(
+            reverse(
+                'listing_delete',
+                kwargs={'slug': self.listing.slug}
+            )
+        )
+
+        self.assertEqual(response.status_code, 404)
+        self.assertTrue(
+            Listing.objects.filter(pk=self.listing.pk).exists()
+        )
+
+    def test_seller_cannot_modify_another_sellers_listing(self):
+        another_seller = User.objects.create_user(
+            username='another_seller',
+            email='another@example.com',
+            password='StrongPass123!',
+            user_type='seller'
+        )
+
+        another_listing = Listing.objects.create(
+            seller=another_seller,
+            category=self.category,
+            title='Another Seller Laptop',
+            description='This belongs to another seller.',
+            price=30000,
+            location='Chuka'
+        )
+
+        self.client.force_login(self.seller)
+
+        edit_response = self.client.post(
+            reverse(
+                'listing_update',
+                kwargs={'slug': another_listing.slug}
+            ),
+            {'title': 'Unauthorized Change'}
+        )
+
+        delete_response = self.client.post(
+            reverse(
+                'listing_delete',
+                kwargs={'slug': another_listing.slug}
+            )
+        )
+
+        status_response = self.client.post(
+            reverse(
+                'update_listing_status',
+                kwargs={'slug': another_listing.slug}
+            ),
+            {'status': Listing.Status.SOLD}
+        )
+
+        self.assertEqual(edit_response.status_code, 404)
+        self.assertEqual(delete_response.status_code, 404)
+        self.assertEqual(status_response.status_code, 404)
+
+        another_listing.refresh_from_db()
+
+        self.assertEqual(
+            another_listing.title,
+            'Another Seller Laptop'
+        )
+
+        self.assertEqual(
+            another_listing.status,
+            Listing.Status.AVAILABLE
+        )
+
+    def test_invalid_listing_status_is_rejected(self):
+        self.client.force_login(self.seller)
+
+        response = self.client.post(
+            reverse(
+                'update_listing_status',
+                kwargs={'slug': self.listing.slug}
+            ),
+            {'status': 'fake_status'}
+        )
+
+        self.assertRedirects(
+            response,
+            reverse('my_listings')
+        )
+
+        self.listing.refresh_from_db()
+
+        self.assertEqual(
+            self.listing.status,
+            Listing.Status.AVAILABLE
+        )
+
+    def test_listing_image_rejects_invalid_file(self):
+        invalid_file = SimpleUploadedFile(
+            'document.txt',
+            b'This is not an image.',
+            content_type='text/plain'
+        )
+
+        form = ListingImageForm(
+            data={
+                'alt_text': 'Invalid upload',
+                'is_primary': False,
+            },
+            files={
+                'image': invalid_file,
+            }
+        )
+
+        self.assertFalse(form.is_valid())
+        self.assertIn('image', form.errors)

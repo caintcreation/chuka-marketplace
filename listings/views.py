@@ -368,7 +368,16 @@ def listing_create(request):
 
 @login_required
 def listing_update(request, slug):
-    listing = get_object_or_404(Listing, slug=slug, seller=request.user)
+    listing = get_object_or_404(
+        Listing,
+        slug=slug,
+        seller=request.user,
+    )
+
+    if request.user.user_type != 'seller':
+        messages.error(request, 'Only sellers can edit listings.')
+        return redirect('home')
+
     if request.method == 'POST':
         form = ListingForm(request.POST, instance=listing)
         image_formset = ListingImageFormSet(
@@ -393,12 +402,26 @@ def listing_update(request, slug):
 
 @login_required
 def listing_delete(request, slug):
-    listing = get_object_or_404(Listing, slug=slug, seller=request.user)
+    listing = get_object_or_404(
+        Listing,
+        slug=slug,
+        seller=request.user,
+    )
+
+    if request.user.user_type != 'seller':
+        messages.error(request, 'Only sellers can delete listings.')
+        return redirect('home')
+
     if request.method == 'POST':
         listing.delete()
         messages.success(request, 'Listing deleted successfully.')
         return redirect('my_listings')
-    return render(request, 'listings/listing_confirm_delete.html', {'listing': listing})
+
+    return render(
+        request,
+        'listings/listing_confirm_delete.html',
+        {'listing': listing},
+    )
 
 
 @login_required
@@ -416,15 +439,36 @@ def my_listings(request):
 
 
 @login_required
+@require_POST
 def update_listing_status(request, slug):
-    listing = get_object_or_404(Listing, slug=slug, seller=request.user)
-    if request.method == 'POST':
-        new_status = request.POST.get('status')
-        valid_statuses = {choice[0] for choice in Listing.Status.choices}
-        if new_status in valid_statuses:
-            listing.status = new_status
-            listing.save(update_fields=['status', 'updated_at'])
-            messages.success(request, 'Listing status updated successfully.')
+    listing = get_object_or_404(
+        Listing,
+        slug=slug,
+        seller=request.user,
+    )
+
+    if request.user.user_type != 'seller':
+        messages.error(request, 'Only sellers can update listing status.')
+        return redirect('home')
+
+    new_status = request.POST.get('status', '').strip()
+
+    valid_statuses = {
+        value for value, label in Listing.Status.choices
+    }
+
+    if new_status not in valid_statuses:
+        messages.error(request, 'Invalid listing status.')
+        return redirect('my_listings')
+
+    listing.status = new_status
+    listing.save(update_fields=['status', 'updated_at'])
+
+    messages.success(
+        request,
+        'Listing status updated successfully.'
+    )
+
     return redirect('my_listings')
 
 

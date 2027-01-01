@@ -84,8 +84,10 @@ class AccountTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'An account with this email already exists')
-        self.assertEqual(User.objects.filter(email='existing@example.com').count(), 1)
+        self.assertContains(
+            response, 'An account with this email already exists')
+        self.assertEqual(User.objects.filter(
+            email='existing@example.com').count(), 1)
 
     def test_registration_handles_duplicate_email_at_save_time(self):
         registration_is_valid = RegistrationForm.is_valid
@@ -118,8 +120,10 @@ class AccountTests(TestCase):
             )
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'An account with this email already exists')
-        self.assertEqual(User.objects.filter(email='raced@example.com').count(), 1)
+        self.assertContains(
+            response, 'An account with this email already exists')
+        self.assertEqual(User.objects.filter(
+            email='raced@example.com').count(), 1)
 
     def test_registration_rejects_invalid_phone_number(self):
         response = self.client.post(
@@ -303,7 +307,8 @@ class AccountTests(TestCase):
 
                 self.assertEqual(response.status_code, 302)
                 profile = UserProfile.objects.get(user=user)
-                self.assertTrue(profile.profile_picture.name.startswith('profiles/'))
+                self.assertTrue(
+                    profile.profile_picture.name.startswith('profiles/'))
                 self.assertTrue(profile.profile_picture.storage.exists(
                     profile.profile_picture.name
                 ))
@@ -341,3 +346,79 @@ class AccountTests(TestCase):
             with override_settings(DEBUG=original_debug):
                 reload(project_urls)
                 clear_url_caches()
+
+    def test_logout_requires_post(self):
+        user = User.objects.create_user(
+            username='logoutuser',
+            email='logout@example.com',
+            password='StrongPass123!'
+        )
+        self.client.force_login(user)
+
+        response = self.client.get(reverse('logout'))
+
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(self.client.session.get('_auth_user_id'))
+
+    def test_post_logout_ends_session(self):
+        user = User.objects.create_user(
+            username='logoutuser2',
+            email='logout2@example.com',
+            password='StrongPass123!'
+        )
+        self.client.force_login(user)
+
+        response = self.client.post(reverse('logout'))
+
+        self.assertEqual(response.status_code, 302)
+        self.assertNotIn('_auth_user_id', self.client.session)
+
+    def test_registration_cannot_create_admin_account(self):
+        response = self.client.post(
+            reverse('register'),
+            {
+                'username': 'fakeadmin',
+                'email': 'fakeadmin@example.com',
+                'phone_number': '0712345678',
+                'user_type': 'admin',
+                'password1': 'StrongPass123!',
+                'password2': 'StrongPass123!',
+            }
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(
+            User.objects.filter(email='fakeadmin@example.com').exists()
+        )
+
+    def test_login_rejects_external_redirect(self):
+        User.objects.create_user(
+            username='redirectuser',
+            email='redirect@example.com',
+            password='StrongPass123!'
+        )
+
+        response = self.client.post(
+            reverse('login'),
+            {
+                'username': 'redirect@example.com',
+                'password': 'StrongPass123!',
+                'next': 'https://malicious-example.com',
+            }
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.url, reverse('home'))
+
+    def test_authenticated_user_cannot_register_again(self):
+        user = User.objects.create_user(
+            username='existinguser2',
+            email='existing2@example.com',
+            password='StrongPass123!'
+        )
+        self.client.force_login(user)
+
+        response = self.client.get(reverse('register'))
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.url, reverse('home'))
