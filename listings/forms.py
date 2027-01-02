@@ -1,7 +1,9 @@
+
 from django import forms
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import UploadedFile
-from PIL import Image
+
+from config.image_validation import validate_image_upload
 
 from .models import (
     Category,
@@ -10,6 +12,7 @@ from .models import (
     ListingImage,
     ListingReport,
 )
+
 
 class ListingForm(forms.ModelForm):
 
@@ -100,10 +103,12 @@ class ListingForm(forms.ModelForm):
 
         return cleaned_data
 
+
 class ListingImageForm(forms.ModelForm):
 
     ALLOWED_FORMATS = {'JPEG', 'PNG', 'WEBP'}
     MAX_IMAGE_SIZE = 5 * 1024 * 1024
+    MAX_IMAGE_PIXELS = 20_000_000
 
     class Meta:
         model = ListingImage
@@ -112,35 +117,15 @@ class ListingImageForm(forms.ModelForm):
     def clean_image(self):
         image = self.cleaned_data.get('image')
 
-        if isinstance(image, UploadedFile):
+        if not isinstance(image, UploadedFile):
+            return image
 
-            if image.size > self.MAX_IMAGE_SIZE:
-                raise ValidationError(
-                    'Image size must not exceed 5MB.'
-                )
+        return validate_image_upload(
+            image,
+            max_size=self.MAX_IMAGE_SIZE,
+            max_pixels=self.MAX_IMAGE_PIXELS,
+        )
 
-            try:
-                with Image.open(image) as img:
-                    image_format = img.format
-                    img.verify()
-
-                if image_format not in self.ALLOWED_FORMATS:
-                    raise ValidationError(
-                        'Only JPEG, PNG and WEBP images are allowed.'
-                    )
-
-            except ValidationError:
-                raise
-
-            except Exception as exc:
-                raise ValidationError(
-                    'Upload a valid image file.'
-                ) from exc
-
-            finally:
-                image.seek(0)
-
-        return image
 
 class EnquiryForm(forms.ModelForm):
 
@@ -166,6 +151,7 @@ class EnquiryForm(forms.ModelForm):
 
         return message
 
+
 class EnquiryReplyForm(forms.ModelForm):
 
     reply = forms.CharField(
@@ -189,6 +175,7 @@ class EnquiryReplyForm(forms.ModelForm):
             )
 
         return reply
+
 
 class ListingReportForm(forms.ModelForm):
 

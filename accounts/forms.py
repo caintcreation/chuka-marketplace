@@ -1,7 +1,9 @@
+
 from django import forms
 from django.contrib.auth.forms import UserCreationForm
 from django.core.files.uploadedfile import UploadedFile
-from PIL import Image, UnidentifiedImageError
+
+from config.image_validation import validate_image_upload
 
 from .models import User, UserProfile
 
@@ -65,25 +67,8 @@ class UserProfileForm(forms.ModelForm):
         if not isinstance(image, UploadedFile):
             return image
 
-        if image.size > self.MAX_PROFILE_IMAGE_SIZE:
-            raise forms.ValidationError(
-                'Profile image must not exceed 5 MB.'
-            )
-
-        try:
-            with Image.open(image) as uploaded_image:
-                pixel_count = uploaded_image.width * uploaded_image.height
-                if pixel_count > self.MAX_PROFILE_IMAGE_PIXELS:
-                    raise forms.ValidationError(
-                        'Profile image dimensions are too large.'
-                    )
-
-                uploaded_image.verify()
-        except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as exc:
-            raise forms.ValidationError(
-                'Upload a valid image file.'
-            ) from exc
-        finally:
-            image.seek(0)
-
-        return image
+        return validate_image_upload(
+            image,
+            max_size=self.MAX_PROFILE_IMAGE_SIZE,
+            max_pixels=self.MAX_PROFILE_IMAGE_PIXELS,
+        )

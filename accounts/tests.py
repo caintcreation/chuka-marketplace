@@ -208,20 +208,33 @@ class AccountTests(TestCase):
 
         self.assertTrue(form.is_valid(), form.errors)
 
-    def test_profile_form_accepts_pillow_supported_image_formats(self):
+    
+    def test_profile_form_rejects_unsupported_gif_images(self):
         user = User.objects.create_user(
             username='profileuser',
             email='profile@example.com',
             password='StrongPass123!',
         )
+
         profile = UserProfile.objects.create(user=user)
+
         form = UserProfileForm(
             data={'location': 'Chuka', 'bio': ''},
-            files={'profile_picture': make_profile_image(image_format='GIF')},
+            files={
+                'profile_picture': make_profile_image(
+                    image_format='GIF'
+                )
+            },
             instance=profile,
         )
 
-        self.assertTrue(form.is_valid(), form.errors)
+        self.assertFalse(form.is_valid())
+        self.assertIn('profile_picture', form.errors)
+        self.assertIn(
+            'Only JPEG, PNG and WEBP images are allowed.',
+            form.errors['profile_picture'],
+        )
+
 
     def test_profile_form_rejects_invalid_image_content(self):
         user = User.objects.create_user(
@@ -261,7 +274,7 @@ class AccountTests(TestCase):
 
             self.assertFalse(form.is_valid())
             self.assertIn(
-                'Profile image must not exceed 5 MB.',
+                'Image size must not exceed 5 MB.',
                 form.errors['profile_picture'],
             )
 
