@@ -370,7 +370,7 @@ class AccountTests(TestCase):
 
         response = self.client.get(reverse('logout'))
 
-        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.status_code, 405)
         self.assertTrue(self.client.session.get('_auth_user_id'))
 
     def test_post_logout_ends_session(self):
