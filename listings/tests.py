@@ -8,7 +8,7 @@ from django.test.utils import override_settings
 from django.urls import reverse
 
 from accounts.models import User
-from .forms import ListingForm, ListingImageForm
+from .forms import ListingImageForm
 from .models import (
     Category,
     Enquiry,
@@ -1020,3 +1020,118 @@ class ListingTests(TestCase):
 
         self.assertEqual(response.status_code, 302)
         self.assertIn('/admin/login/', response.url)
+
+    def test_archived_listing_cannot_be_reactivated_by_seller(self):
+        self.listing.status = Listing.Status.ARCHIVED
+        self.listing.save(update_fields=['status'])
+
+        self.client.force_login(self.seller)
+
+        response = self.client.post(
+            reverse(
+                'update_listing_status',
+                kwargs={'slug': self.listing.slug},
+            ),
+            {'status': Listing.Status.AVAILABLE},
+        )
+
+        self.assertRedirects(
+            response,
+            reverse('my_listings'),
+        )
+
+        self.listing.refresh_from_db()
+
+        self.assertEqual(
+            self.listing.status,
+            Listing.Status.ARCHIVED,
+        )
+
+    def test_seller_cannot_update_another_sellers_listing_status(self):
+        another_seller = User.objects.create_user(
+            username='status_owner',
+            email='statusowner@example.com',
+            password='StrongPass123!',
+            user_type='seller',
+        )
+
+        another_listing = Listing.objects.create(
+            seller=another_seller,
+            category=self.category,
+            title='Protected Listing',
+            description='This listing belongs to another seller.',
+            price=15000,
+            location='Chuka',
+        )
+
+        self.client.force_login(self.seller)
+
+        response = self.client.post(
+            reverse(
+                'update_listing_status',
+                kwargs={'slug': another_listing.slug},
+            ),
+            {'status': Listing.Status.SOLD},
+        )
+
+        self.assertEqual(response.status_code, 404)
+
+        another_listing.refresh_from_db()
+
+        self.assertEqual(
+            another_listing.status,
+            Listing.Status.AVAILABLE,
+        )
+
+    def test_closed_enquiry_cannot_be_replied_to_after_locking(self):
+        enquiry = Enquiry.objects.create(
+            listing=self.listing,
+            buyer=self.buyer,
+            message='Is this laptop still available?',
+            status=Enquiry.Status.CLOSED,
+        )
+
+        self.client.force_login(self.seller)
+
+        response = self.client.post(
+            reverse(
+                'reply_to_enquiry',
+                kwargs={'pk': enquiry.pk},
+            ),
+            {'reply': 'Yes, it is available.'},
+        )
+
+        self.assertEqual(response.status_code, 302)
+
+        enquiry.refresh_from_db()
+
+        self.assertEqual(
+            enquiry.status,
+            Enquiry.Status.CLOSED,
+        )
+
+        self.assertEqual(enquiry.reply, '')
+        self.assertIsNone(enquiry.replied_at)
+
+    def test_listing_status_cannot_be_changed_to_same_status(self):
+        self.client.force_login(self.seller)
+
+        response = self.client.post(
+            reverse(
+                'update_listing_status',
+                kwargs={'slug': self.listing.slug},
+            ),
+            {'status': Listing.Status.AVAILABLE},
+        )
+
+        self.assertRedirects(
+            response,
+            reverse('my_listings'),
+        )
+
+        self.listing.refresh_from_db()
+
+        self.assertEqual(
+            self.listing.status,
+            Listing.Status.AVAILABLE,
+        )

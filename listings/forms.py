@@ -4,6 +4,7 @@ from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import UploadedFile
 
 from config.image_validation import validate_image_upload
+from accounts.validators import normalize_kenyan_phone_number
 
 from .models import (
     Category,
@@ -102,6 +103,11 @@ class ListingForm(forms.ModelForm):
             )
 
         return cleaned_data
+
+    def clean_contact_phone(self):
+        return normalize_kenyan_phone_number(
+            self.cleaned_data.get('contact_phone', '')
+        )
 
 
 class ListingImageForm(forms.ModelForm):

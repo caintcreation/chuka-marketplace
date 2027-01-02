@@ -6,6 +6,7 @@ from django.core.files.uploadedfile import UploadedFile
 from config.image_validation import validate_image_upload
 
 from .models import User, UserProfile
+from .validators import normalize_kenyan_phone_number
 
 
 class RegistrationForm(UserCreationForm):
@@ -40,12 +41,22 @@ class RegistrationForm(UserCreationForm):
 
         return email
 
+    def clean_phone_number(self):
+        return normalize_kenyan_phone_number(
+            self.cleaned_data.get('phone_number', '')
+        )
+
 
 class ProfileUpdateForm(forms.ModelForm):
 
     class Meta:
         model = User
         fields = ['username', 'phone_number']
+
+    def clean_phone_number(self):
+        return normalize_kenyan_phone_number(
+            self.cleaned_data.get('phone_number', '')
+        )
 
 
 class UserProfileForm(forms.ModelForm):

@@ -263,6 +263,7 @@ def create_enquiry(request, slug):
     return redirect(listing.get_absolute_url())
 
 
+
 @login_required
 @require_POST
 def reply_to_enquiry(request, pk):
@@ -270,35 +271,42 @@ def reply_to_enquiry(request, pk):
         messages.error(request, 'Only sellers can reply to enquiries.')
         return redirect('home')
 
-    enquiry = get_object_or_404(
-        Enquiry.objects.select_related('listing', 'buyer'),
-        pk=pk,
-        listing__seller=request.user,
-    )
+    with transaction.atomic():
+        enquiry = get_object_or_404(
+            Enquiry.objects.select_for_update().select_related(
+                'listing', 'buyer'
+            ),
+            pk=pk,
+            listing__seller=request.user,
+        )
 
-    if enquiry.status == Enquiry.Status.CLOSED:
-        messages.error(request, 'Closed enquiries cannot receive replies.')
-        return _safe_redirect(request, 'seller_enquiries')
+        if enquiry.status == Enquiry.Status.CLOSED:
+            messages.error(
+                request,
+                'Closed enquiries cannot receive replies.'
+            )
+            return _safe_redirect(request, 'seller_enquiries')
 
-    form = EnquiryReplyForm(request.POST, instance=enquiry)
+        form = EnquiryReplyForm(request.POST, instance=enquiry)
 
-    if form.is_valid():
-        enquiry.reply = form.cleaned_data['reply']
-        enquiry.replied_at = timezone.now()
-        enquiry.status = Enquiry.Status.RESPONDED
+        if form.is_valid():
+            enquiry.reply = form.cleaned_data['reply']
+            enquiry.replied_at = timezone.now()
+            enquiry.status = Enquiry.Status.RESPONDED
 
-        enquiry.save(update_fields=[
-            'reply',
-            'replied_at',
-            'status',
-        ])
+            enquiry.save(update_fields=[
+                'reply',
+                'replied_at',
+                'status',
+            ])
 
-        messages.success(request, 'Your reply was saved.')
+            messages.success(request, 'Your reply was saved.')
 
-    else:
-        messages.error(request, next(iter(form.errors.values()))[0])
+        else:
+            messages.error(request, next(iter(form.errors.values()))[0])
 
     return _safe_redirect(request, 'seller_enquiries')
+
 
 
 @login_required
@@ -309,45 +317,57 @@ def update_enquiry_status(request, pk):
         messages.error(request, 'Only sellers can manage enquiries.')
         return redirect('home')
 
-    enquiry = get_object_or_404(
-        Enquiry,
-        pk=pk,
-        listing__seller=request.user,
-    )
+    with transaction.atomic():
+        enquiry = get_object_or_404(
+            Enquiry.objects.select_for_update(),
+            pk=pk,
+            listing__seller=request.user,
+        )
 
-    new_status = request.POST.get('status', '').strip()
+        new_status = request.POST.get('status', '').strip()
 
-    valid_statuses = {
-        value for value, label in Enquiry.Status.choices
-    }
+        valid_statuses = {
+            value for value, label in Enquiry.Status.choices
+        }
 
-    if new_status not in valid_statuses:
-        messages.error(request, 'Invalid enquiry status.')
-        return _safe_redirect(request, 'seller_enquiries')
+        if new_status not in valid_statuses:
+            messages.error(request, 'Invalid enquiry status.')
+            return _safe_redirect(request, 'seller_enquiries')
 
-    if enquiry.status == Enquiry.Status.CLOSED:
-        messages.error(request, 'Closed enquiries cannot be changed.')
-        return _safe_redirect(request, 'seller_enquiries')
+        if enquiry.status == Enquiry.Status.CLOSED:
+            messages.error(
+                request,
+                'Closed enquiries cannot be changed.'
+            )
+            return _safe_redirect(request, 'seller_enquiries')
 
-    if new_status == Enquiry.Status.PENDING:
-        if enquiry.status != Enquiry.Status.PENDING:
+        if (
+            new_status == Enquiry.Status.PENDING
+            and enquiry.status != Enquiry.Status.PENDING
+        ):
             messages.error(
                 request,
                 'A responded enquiry cannot be changed back to pending.'
             )
             return _safe_redirect(request, 'seller_enquiries')
 
-    if new_status == Enquiry.Status.RESPONDED and not enquiry.reply.strip():
-        messages.error(
+        if (
+            new_status == Enquiry.Status.RESPONDED
+            and not enquiry.reply.strip()
+        ):
+            messages.error(
+                request,
+                'Reply to the buyer before marking this enquiry as responded.'
+            )
+            return _safe_redirect(request, 'seller_enquiries')
+
+        enquiry.status = new_status
+        enquiry.save(update_fields=['status'])
+
+        messages.success(
             request,
-            'Reply to the buyer before marking this enquiry as responded.'
+            'Enquiry status updated successfully.'
         )
-        return _safe_redirect(request, 'seller_enquiries')
-
-    enquiry.status = new_status
-    enquiry.save(update_fields=['status'])
-
-    messages.success(request, 'Enquiry status updated successfully.')
 
     return _safe_redirect(request, 'seller_enquiries')
 
@@ -453,36 +473,55 @@ def my_listings(request):
     })
 
 
+
 @login_required
 @require_POST
 def update_listing_status(request, slug):
-    listing = get_object_or_404(
-        Listing,
-        slug=slug,
-        seller=request.user,
-    )
-
     if request.user.user_type != 'seller':
-        messages.error(request, 'Only sellers can update listing status.')
+        messages.error(
+            request,
+            'Only sellers can update listing status.'
+        )
         return redirect('home')
 
-    new_status = request.POST.get('status', '').strip()
+    with transaction.atomic():
+        listing = get_object_or_404(
+            Listing.objects.select_for_update(),
+            slug=slug,
+            seller=request.user,
+        )
 
-    valid_statuses = {
-        value for value, label in Listing.Status.choices
-    }
+        new_status = request.POST.get('status', '').strip()
 
-    if new_status not in valid_statuses:
-        messages.error(request, 'Invalid listing status.')
-        return redirect('my_listings')
+        valid_statuses = {
+            value for value, label in Listing.Status.choices
+        }
 
-    listing.status = new_status
-    listing.save(update_fields=['status', 'updated_at'])
+        if new_status not in valid_statuses:
+            messages.error(request, 'Invalid listing status.')
+            return redirect('my_listings')
 
-    messages.success(
-        request,
-        'Listing status updated successfully.'
-    )
+        if listing.status == Listing.Status.ARCHIVED:
+            messages.error(
+                request,
+                'Archived listings cannot be changed.'
+            )
+            return redirect('my_listings')
+
+        if listing.status == new_status:
+            messages.info(
+                request,
+                'The listing already has this status.'
+            )
+            return redirect('my_listings')
+
+        listing.status = new_status
+        listing.save(update_fields=['status', 'updated_at'])
+
+        messages.success(
+            request,
+            'Listing status updated successfully.'
+        )
 
     return redirect('my_listings')
 
